@@ -12,7 +12,18 @@ $action = (string) ($_POST['action'] ?? '');
 
 if (est_post() && $action === 'verifier') {
     csrf_exiger();
-    $f = admin_retrait_trouver((int) ($_POST['id'] ?? 0));
+    $id = (int) ($_POST['id'] ?? 0);
+    $depot = admin_depot_trouver($id);
+    if ($depot && $depot['fedapay_id'] !== null && !in_array($depot['statut'], ['ok', 'approved'], true)) {
+        try {
+            $depot = admin_depot_synchroniser((string) $depot['fedapay_id']);
+            flash('ok', 'Dépôt #' . $id . ' vérifié chez FedaPay : ' . ($depot['statut'] === 'approved' ? 'payé, ajouté à la caisse' : $depot['statut']) . '.');
+        } catch (Throwable $e) {
+            flash('erreur', 'FedaPay ne répond pas : ' . $e->getMessage());
+        }
+        rediriger('caisse.php');
+    }
+    $f = admin_retrait_trouver($id);
     if ($f && !admin_retrait_termine($f)) {
         try {
             $f = admin_retrait_synchroniser($f);
@@ -29,9 +40,38 @@ if (est_post() && $action === 'verifier') {
         $erreurs[$action] = 'Mot de passe administrateur incorrect.';
     } else {
         try {
-            if ($action === 'apport') {
+            if ($action === 'apport' && ($_POST['mode'] ?? '') === 'manuel') {
                 $solde = caisse_mouvement((int) $admin['id'], $montant, (string) ($_POST['motif'] ?? ''));
                 flash('ok', 'Caisse alimentée de ' . f_cfa($montant) . '. Elle contient maintenant ' . f_cfa($solde) . '.');
+            } elseif ($action === 'apport') {
+                // Dépôt par Mobile Money : paiement FedaPay, la caisse est créditée une fois le paiement confirmé
+                $tel = tel_normaliser((string) ($_POST['telephone'] ?? ''));
+                if ($tel === null) {
+                    throw new InvalidArgumentException('Numéro Mobile Money invalide (ex. : 01 97 00 00 00).');
+                }
+                $depotId = admin_depot_creer((int) $admin['id'], $montant, $tel);
+                admin_journal((int) $admin['id'], 'fonds_depot', "Dépôt #$depotId : $montant F depuis " . tel_affichage($tel));
+                if (fedapay_mode() === 'simulation') {
+                    rediriger('caisse-retour.php?simulation=' . $depotId);
+                }
+                try {
+                    [$fedapayId, $urlPaiement] = fedapay_creer_paiement(
+                        $montant,
+                        'Dépôt caisse Pierre Papier Ciseaux #' . $depotId,
+                        rtrim((string) config('app_url'), '/') . '/admin/caisse-retour.php',
+                        [
+                            'firstname'    => (string) $admin['nom'],
+                            'lastname'     => 'Administratrice',
+                            'phone_number' => ['number' => '+229' . $tel, 'country' => 'bj'],
+                        ]
+                    );
+                    admin_depot_lier($depotId, $fedapayId);
+                    rediriger($urlPaiement);
+                } catch (Throwable $e) {
+                    journal("Dépôt caisse #$depotId : " . $e->getMessage());
+                    admin_depot_statut($depotId, 'error');
+                    throw new InvalidArgumentException('Le service de paiement ne répond pas. Réessaie dans un instant.' . (config('env') === 'dev' ? ' (' . $e->getMessage() . ')' : ''));
+                }
             } elseif (($_POST['mode'] ?? '') === 'manuel') {
                 $solde = caisse_mouvement((int) $admin['id'], -$montant, 'Retrait fait depuis FedaPay' . (trim((string) ($_POST['motif'] ?? '')) !== '' ? ' — ' . trim((string) $_POST['motif']) : ''));
                 flash('ok', 'Retrait de ' . f_cfa($montant) . ' enregistré. La caisse contient maintenant ' . f_cfa($solde) . '.');
@@ -120,15 +160,22 @@ admin_debut('Ma caisse', 'caisse', $admin);
 
 <div class="deux">
   <section class="carte">
-    <h2>Alimenter la caisse</h2>
-    <p class="aide" style="margin-bottom:12px">Enregistre ici l’argent que tu mets réellement sur ton compte FedaPay pour faire tourner la plateforme. C’est dans la caisse que sont pris les gains des joueurs, le cashback et les bonus, et c’est là que vont leurs mises perdues.</p>
-    <form class="fadm" method="post" action="caisse.php" data-confirmer="Ajouter cet argent à la caisse ?">
+    <h2 id="deposer">Déposer dans la caisse</h2>
+    <p class="aide" style="margin-bottom:12px">Paie avec ton Mobile Money (MTN, Moov, Celtiis) sur la page sécurisée de FedaPay : l’argent arrive sur ton compte FedaPay et la caisse est créditée dès que FedaPay confirme le paiement. C’est dans la caisse que sont pris les gains des joueurs, le cashback et les bonus.</p>
+    <form class="fadm" method="post" action="caisse.php">
       <?= csrf_champ() ?><input type="hidden" name="action" value="apport">
-      <label>Montant (F)<input class="champ" name="montant" type="number" min="1" step="1" inputmode="numeric" required></label>
-      <label>Motif<input class="champ" name="motif" maxlength="200" placeholder="Ex. : mise de départ" required></label>
+      <div class="ligne">
+        <label>Montant (F)<input class="champ" name="montant" type="number" min="1" step="1" inputmode="numeric" required value="<?= e($action === 'apport' ? (string) (int) ($_POST['montant'] ?? 0) : '') ?>"></label>
+        <label>Mon numéro Mobile Money<input class="champ" name="telephone" inputmode="tel" autocomplete="tel" placeholder="01 97 00 00 00" value="<?= e($telDefaut) ?>"></label>
+      </div>
+      <label>Comment<select class="champ" name="mode">
+        <option value="fedapay">Payer maintenant avec mon Mobile Money (FedaPay)</option>
+        <option value="manuel"<?= ($_POST['mode'] ?? '') === 'manuel' && $action === 'apport' ? ' selected' : '' ?>>J’ai déjà versé l’argent sur FedaPay autrement (enregistrer seulement)</option>
+      </select></label>
+      <label>Motif (facultatif pour un paiement)<input class="champ" name="motif" maxlength="200" placeholder="Ex. : mise de départ"></label>
       <?= $champMdp ?>
       <p class="err" role="alert"><?= e($erreurs['apport']) ?></p>
-      <button class="btn btn-noir" type="submit">Alimenter</button>
+      <button class="btn btn-noir" type="submit">Déposer</button>
     </form>
   </section>
 
@@ -140,9 +187,15 @@ admin_debut('Ma caisse', 'caisse', $admin);
       <tbody><?php foreach ($historique as $h): $m = (int) $h['montant']; ?>
         <tr>
           <td><?= e(date_fr($h['cree_le'])) ?></td>
-          <td><?= e(($m > 0 ? 'Apport : ' : 'Retrait : ') . $h['motif']) ?></td>
-          <td class="n <?= $m > 0 ? 'vplus' : 'vmoins' ?>"><?= e(signe_cfa($m)) ?></td>
+          <td><?= e(($m > 0 ? 'Dépôt : ' : 'Retrait : ') . $h['motif']) ?></td>
+          <?php $compte = $m > 0 ? in_array($h['statut'], ['ok', 'approved'], true) : $h['statut'] !== FEDAPAY_PAYOUT_ECHEC; ?>
+          <td class="n <?= !$compte ? 'vbarre' : ($m > 0 ? 'vplus' : 'vmoins') ?>"><?= e(signe_cfa($m)) ?></td>
           <td><?php if ($h['statut'] === 'ok'): ?><?= badge('Enregistré', 'neutre') ?>
+            <?php elseif ($m > 0 && $h['statut'] === 'approved'): ?><?= badge('Payé', 'bon') ?>
+            <?php elseif ($m > 0): ?><?= badge($h['statut'] === 'pending' ? 'Paiement en attente' : 'Non payé', $h['statut'] === 'pending' ? 'info' : 'mauvais') ?>
+              <?php if ($h['statut'] === 'pending' && $h['fedapay_id'] !== null && fedapay_mode() !== 'simulation'): ?>
+                <form method="post" style="display:inline"><?= csrf_champ() ?><input type="hidden" name="action" value="verifier"><input type="hidden" name="id" value="<?= (int) $h['id'] ?>"><button class="btn btn-blanc btn-petit" type="submit">Vérifier</button></form>
+              <?php endif; ?>
             <?php elseif ($h['statut'] === FEDAPAY_PAYOUT_ECHEC): ?><?= badge('Échoué, resté en caisse', 'mauvais') ?>
             <?php else: ?><?= badge_statut((string) $h['statut']) ?>
               <?php if (!admin_retrait_termine($h) && fedapay_mode() !== 'simulation'): ?>

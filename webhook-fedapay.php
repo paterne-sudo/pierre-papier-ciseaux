@@ -40,7 +40,9 @@ if ($fedapayId !== '') {
                 admin_retrait_synchroniser($f); // retrait de l'administratrice
             }
         } elseif (str_starts_with($nomEvenement, 'transaction')) {
-            recharge_synchroniser($fedapayId);
+            if (recharge_synchroniser($fedapayId) === null) {
+                admin_depot_synchroniser($fedapayId); // dépôt de l'administratrice dans la caisse
+            }
         }
     } catch (Throwable $e) {
         journal('Webhook FedaPay ' . $nomEvenement . ' ' . $fedapayId . ' : ' . $e->getMessage());

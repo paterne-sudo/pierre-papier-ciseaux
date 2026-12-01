@@ -131,7 +131,8 @@ CREATE TABLE IF NOT EXISTS admin_actions (
 
 -- Caisse (fonds de roulement) : apports de l'administratrice (+) et ses retraits (−).
 -- Caisse = apports − retraits + résultat du jeu − cashback/bonus/corrections (voir app/caisse.php).
--- statut : ok (apport, ou retrait déjà fait à la main) | pending/started/processing/sent/failed (retrait envoyé par FedaPay)
+-- statut : ok (enregistré à la main) | dépôt FedaPay : pending/approved/canceled… (compte seulement si approved)
+--          | retrait FedaPay : pending/started/processing/sent/failed (compte sauf si failed)
 CREATE TABLE IF NOT EXISTS fonds (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   admin_id      INT UNSIGNED NOT NULL,

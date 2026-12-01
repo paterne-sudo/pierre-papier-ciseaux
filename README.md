@@ -82,7 +82,7 @@ Chaque action sur l'argent ou un compte joueur demande ton mot de passe et reste
 | Page | Rôle |
 |---|---|
 | Tableau de bord | **Caisse**, **Mes gains**, **Soldes de tous les joueurs**, gains à retirer, argent attendu sur FedaPay, activité |
-| Ma caisse | Alimenter la caisse, **retirer mes fonds** vers mon Mobile Money (FedaPay), détail de mes gains, historique |
+| Ma caisse | **Déposer** dans la caisse par Mobile Money (paiement FedaPay, aussi depuis le tableau de bord), **retirer mes fonds** vers mon Mobile Money, détail de mes gains, historique |
 | Joueurs / fiche joueur | Recherche, solde, parties ; créditer, débiter, bonus, cashback ; **bloquer** un tricheur ; lui écrire |
 | Recharges, Retraits | Suivi des paiements et des envois, vérification chez FedaPay |
 | Parties | Toutes les parties, par joueur |
@@ -94,7 +94,9 @@ Chaque action sur l'argent ou un compte joueur demande ton mot de passe et reste
 **La caisse (fonds de roulement).** C'est l'argent que tu mets pour faire tourner la plateforme : les gains des joueurs
 y sont pris, leurs mises perdues (et la moitié des mises en cas d'égalité) y arrivent, le cashback et les bonus y sont pris.
 `Caisse = apports − tes retraits + mes gains`. Une mise n'est acceptée que si la caisse peut payer le gain :
-**alimente la caisse avant d'ouvrir le jeu** (caisse vide = aucune partie possible). Détail : `docs/ALGORITHME.md`.
+**alimente la caisse avant d'ouvrir le jeu** (caisse vide = aucune partie possible).
+Un dépôt par Mobile Money n'est ajouté à la caisse qu'une fois le paiement confirmé par FedaPay (retour de paiement
+ou webhook, jamais deux fois). Détail : `docs/ALGORITHME.md`.
 
 Mise à jour d'une base existante : `php database/install.php` ajoute les nouvelles tables et colonnes sans rien effacer.
 

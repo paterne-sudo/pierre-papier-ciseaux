@@ -18,6 +18,8 @@ $derniersMvt = db()->query(
      ORDER BY quand DESC LIMIT 8"
 )->fetchAll();
 
+$telCaisse = (string) (db()->query('SELECT telephone FROM fonds WHERE telephone IS NOT NULL ORDER BY id DESC LIMIT 1')->fetchColumn() ?: config('admin.telephone', ''));
+
 admin_debut('Tableau de bord', 'index', $admin);
 ?>
 <?php if ($nbSupport = support_non_lus_admin()): ?>
@@ -36,6 +38,20 @@ admin_debut('Tableau de bord', 'index', $admin);
   <?= tuile_lien('caisse.php', 'Mes gains', signe_cfa($s['gains']), 'Pertes ' . signe_cfa($s['defaites']) . ' · égalités ' . signe_cfa($s['egalites']) . ' · gains joueurs ' . signe_cfa(-$s['victoires']) . ' · cashback/bonus ' . signe_cfa(-$s['offert']), $s['gains'] >= 0 ? 'bon' : 'mauvais') ?>
   <?= tuile_lien('joueurs.php?tri=solde', 'Soldes de tous les joueurs', f_cfa($s['soldes']), number_format($s['joueurs_avec_solde'], 0, ',', ' ') . ' joueur(s) avec un solde · l’argent des joueurs sur leur compte', 'info') ?>
 </div>
+
+<section class="carte depot-rapide">
+  <h2>Recharger la caisse</h2>
+  <form class="fadm" method="post" action="caisse.php">
+    <?= csrf_champ() ?><input type="hidden" name="action" value="apport"><input type="hidden" name="mode" value="fedapay">
+    <div class="ligne3">
+      <label>Montant (F)<input class="champ" name="montant" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. : 50000" required></label>
+      <label>Mon numéro Mobile Money<input class="champ" name="telephone" inputmode="tel" autocomplete="tel" placeholder="01 97 00 00 00" value="<?= e($telCaisse) ?>" required></label>
+      <label>Mot de passe admin<span class="pwd"><input class="champ" name="mot_de_passe" type="password" autocomplete="current-password" required><?= bouton_oeil() ?></span></label>
+    </div>
+    <button class="btn btn-vert" type="submit">Payer avec Mobile Money</button>
+    <p class="aide">Tu paies sur la page sécurisée de FedaPay ; la caisse est créditée dès que le paiement est confirmé.</p>
+  </form>
+</section>
 
 <p class="groupe-titre">Argent</p>
 <div class="grille">
@@ -123,4 +139,4 @@ admin_debut('Tableau de bord', 'index', $admin);
   <?php endif; ?>
 </section>
 </div>
-<?php admin_fin($admin, ['admin.js']);
+<?php admin_fin($admin, ['admin.js', 'mdp.js']);

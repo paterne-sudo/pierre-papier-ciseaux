@@ -31,10 +31,16 @@ function mes_gains(): int
     return caisse_resultat_jeu() - caisse_somme('SELECT COALESCE(SUM(montant), 0) FROM mouvements');
 }
 
-/** Apports − retraits de l'admin (un retrait en cours compte déjà, un retrait échoué ne compte pas). */
+/**
+ * Condition SQL des lignes de `fonds` qui comptent : un apport compte seulement une fois payé
+ * (« ok » ou « approved ») ; un retrait compte dès qu'il est demandé, sauf s'il a échoué.
+ */
+const FONDS_COMPTE = "((montant > 0 AND statut IN ('ok', 'approved')) OR (montant < 0 AND statut <> 'failed'))";
+
+/** Apports − retraits de l'admin. */
 function caisse_apports_net(): int
 {
-    return caisse_somme("SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE statut <> 'failed'");
+    return caisse_somme('SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE ' . FONDS_COMPTE);
 }
 
 /** Argent disponible dans la caisse. */
@@ -49,7 +55,7 @@ function caisse_detail(): array
     $d = [
         'caisse'        => caisse_solde(),
         'gains'         => mes_gains(),
-        'apports'       => caisse_somme("SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE montant > 0"),
+        'apports'       => caisse_somme("SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE montant > 0 AND statut IN ('ok', 'approved')"),
         'retire'        => caisse_somme("SELECT COALESCE(-SUM(montant), 0) FROM fonds WHERE montant < 0 AND statut IN ('ok', 'sent')"),
         'en_cours'      => caisse_somme("SELECT COALESCE(-SUM(montant), 0) FROM fonds WHERE montant < 0 AND statut NOT IN ('ok', 'sent', 'failed')"),
         'nb_en_cours'   => caisse_somme("SELECT COUNT(*) FROM fonds WHERE montant < 0 AND statut NOT IN ('ok', 'sent', 'failed')"),
@@ -76,7 +82,7 @@ function admin_retrait_trouver(int $id): ?array
 
 function admin_retrait_par_fedapay(string $fedapayId): ?array
 {
-    $req = db()->prepare('SELECT * FROM fonds WHERE fedapay_id = ?');
+    $req = db()->prepare('SELECT * FROM fonds WHERE fedapay_id = ? AND montant < 0');
     $req->execute([$fedapayId]);
     return $req->fetch() ?: null;
 }
@@ -131,4 +137,84 @@ function admin_retrait_synchroniser(array $f): array
         $statut = FEDAPAY_PAYOUT_ECHEC;
     }
     return admin_retrait_statut((int) $f['id'], $statut);
+}
+
+/* ---------- Dépôts dans la caisse par Mobile Money (paiement FedaPay, comme une recharge joueur) ---------- */
+
+function admin_depot_creer(int $adminId, int $montant, string $tel): int
+{
+    $min = (int) config('admin.depot_min', 100);
+    $max = (int) config('admin.depot_max', 2000000);
+    if ($montant < $min) {
+        throw new InvalidArgumentException('Dépôt minimum : ' . f_cfa($min) . '.');
+    }
+    if ($montant > $max) {
+        throw new InvalidArgumentException('Dépôt maximum : ' . f_cfa($max) . ' par paiement.');
+    }
+    $now = db_maintenant();
+    db()->prepare("INSERT INTO fonds (admin_id, montant, motif, statut, telephone, cree_le, maj_le) VALUES (?, ?, ?, 'pending', ?, ?, ?)")
+        ->execute([$adminId, $montant, 'Dépôt Mobile Money depuis ' . tel_affichage($tel), $tel, $now, $now]);
+    return (int) db()->lastInsertId();
+}
+
+function admin_depot_trouver(int $id): ?array
+{
+    $req = db()->prepare('SELECT * FROM fonds WHERE id = ? AND montant > 0');
+    $req->execute([$id]);
+    return $req->fetch() ?: null;
+}
+
+function admin_depot_par_fedapay(string $fedapayId): ?array
+{
+    $req = db()->prepare('SELECT * FROM fonds WHERE fedapay_id = ? AND montant > 0');
+    $req->execute([$fedapayId]);
+    return $req->fetch() ?: null;
+}
+
+function admin_depot_lier(int $id, string $fedapayId): void
+{
+    db()->prepare('UPDATE fonds SET fedapay_id = ?, maj_le = ? WHERE id = ?')->execute([$fedapayId, db_maintenant(), $id]);
+}
+
+/**
+ * Enregistre le statut du paiement. La caisse n'est créditée qu'une fois, et seulement si FedaPay
+ * confirme le paiement du bon montant. Sans danger si appelé plusieurs fois (retour + webhook).
+ */
+function admin_depot_statut(int $id, string $statut, ?int $montantPaye = null): array
+{
+    return db_transaction(function () use ($id, $statut, $montantPaye): array {
+        $req = db()->prepare('SELECT * FROM fonds WHERE id = ?' . db_verrou());
+        $req->execute([$id]);
+        $f = $req->fetch();
+        if (!$f || (int) $f['montant'] <= 0) {
+            throw new RuntimeException('Dépôt introuvable.');
+        }
+        if (in_array($f['statut'], ['ok', 'approved'], true)) {
+            return $f; // déjà dans la caisse
+        }
+        $paye = in_array($statut, FEDAPAY_STATUTS_PAYES, true);
+        if ($paye && $montantPaye !== null && $montantPaye !== (int) $f['montant']) {
+            journal("Dépôt caisse #$id : montant payé $montantPaye ≠ montant attendu {$f['montant']}");
+            $statut = 'error';
+            $paye = false;
+        }
+        db()->prepare('UPDATE fonds SET statut = ?, maj_le = ? WHERE id = ?')->execute([$paye ? 'approved' : $statut, db_maintenant(), $id]);
+        if ($paye) {
+            journal("Dépôt caisse #$id payé : {$f['montant']} F ajoutés à la caisse");
+        }
+        $req = db()->prepare('SELECT * FROM fonds WHERE id = ?');
+        $req->execute([$id]);
+        return $req->fetch();
+    });
+}
+
+/** Relit le paiement chez FedaPay puis met à jour le dépôt. */
+function admin_depot_synchroniser(string $fedapayId): ?array
+{
+    $f = admin_depot_par_fedapay($fedapayId);
+    if ($f === null) {
+        return null;
+    }
+    $t = fedapay_lire_transaction($fedapayId);
+    return admin_depot_statut((int) $f['id'], (string) ($t['status'] ?? 'pending'), isset($t['amount']) ? (int) $t['amount'] : null);
 }
