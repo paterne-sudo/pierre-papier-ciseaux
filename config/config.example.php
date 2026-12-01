@@ -47,6 +47,13 @@ return [
         'session_duree_max'  => 43200,  // durée maximum d'une session (12 h)
     ],
 
+    'admin' => [
+        // Adresses IP autorisées à ouvrir /admin (vide = toutes). Ex. : ['41.85.162.10']
+        'ips'                => [],
+        'session_inactivite' => 1200,     // 20 min
+        'mouvement_max'      => 500000,   // crédit ou débit maximum par opération (F CFA)
+    ],
+
     'fedapay' => [
         // 'sandbox' = paiements de test, 'live' = vrais paiements.
         // 'simulation' = aucun appel à FedaPay (accepté seulement si env = 'dev').

@@ -14,9 +14,13 @@ function utilisateur(): ?array
     if (!$id) {
         return $cache = null;
     }
-    $req = db()->prepare('SELECT id, nom, telephone, solde FROM users WHERE id = ?');
+    $req = db()->prepare('SELECT id, nom, telephone, solde, bloque_le FROM users WHERE id = ?');
     $req->execute([$id]);
     $u = $req->fetch() ?: null;
+    if ($u !== null && $u['bloque_le'] !== null) {
+        $u = null; // compte suspendu par un administrateur : déconnexion immédiate
+        $_SESSION['compte_suspendu'] = true;
+    }
     if ($u === null) {
         unset($_SESSION['uid']);
     } else {
@@ -29,7 +33,10 @@ function exiger_connexion(): array
 {
     $u = utilisateur();
     if ($u === null) {
-        if (!empty($_SESSION['session_expiree'])) {
+        if (!empty($_SESSION['compte_suspendu'])) {
+            unset($_SESSION['compte_suspendu']);
+            flash('erreur', 'Ton compte est suspendu. Contacte le support.');
+        } elseif (!empty($_SESSION['session_expiree'])) {
             unset($_SESSION['session_expiree']);
             flash('info', 'Ta session a expiré. Reconnecte-toi.');
         } else {
@@ -131,7 +138,7 @@ function connecter(string $telSaisi, string $motDePasse): array
         return [null, 'Trop d’essais. Réessaie dans ' . duree_lisible($attente) . '.'];
     }
 
-    $req = db()->prepare('SELECT id, mot_de_passe FROM users WHERE telephone = ?');
+    $req = db()->prepare('SELECT id, mot_de_passe, bloque_le FROM users WHERE telephone = ?');
     $req->execute([$tel]);
     $u = $req->fetch();
     // Même temps de calcul que le compte existe ou non
@@ -145,6 +152,9 @@ function connecter(string $telSaisi, string $motDePasse): array
         return [null, $bloque ? 'Trop d’essais. Réessaie dans 15 min.' : 'Numéro ou mot de passe incorrect.'];
     }
     limite_effacer($cleTel);
+    if ($u['bloque_le'] !== null) {
+        return [null, 'Ton compte est suspendu. Contacte le support.'];
+    }
     if (password_needs_rehash($u['mot_de_passe'], algo_mdp())) {
         db()->prepare('UPDATE users SET mot_de_passe = ? WHERE id = ?')
             ->execute([password_hash($motDePasse, algo_mdp()), $u['id']]);

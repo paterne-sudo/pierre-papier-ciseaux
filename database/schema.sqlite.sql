@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS users (
   telephone     TEXT    NOT NULL UNIQUE,
   mot_de_passe  TEXT    NOT NULL,
   solde         INTEGER NOT NULL DEFAULT 0,
+  bloque_le     TEXT    NULL,
+  motif_blocage TEXT    NULL,
   cree_le       TEXT    NOT NULL
 );
 
@@ -54,3 +56,46 @@ CREATE TABLE IF NOT EXISTS limites (
   debut          INTEGER NOT NULL,
   bloque_jusqua  INTEGER NOT NULL DEFAULT 0
 );
+
+-- ===== Administration =====
+CREATE TABLE IF NOT EXISTS admins (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  identifiant   TEXT    NOT NULL UNIQUE,
+  nom           TEXT    NOT NULL,
+  mot_de_passe  TEXT    NOT NULL,
+  role          TEXT    NOT NULL DEFAULT 'agent',
+  actif         INTEGER NOT NULL DEFAULT 1,
+  cree_le       TEXT    NOT NULL,
+  derniere_connexion TEXT NULL
+);
+CREATE TABLE IF NOT EXISTS cashbacks (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id      INTEGER NOT NULL,
+  debut         TEXT    NOT NULL,
+  fin           TEXT    NOT NULL,
+  pourcentage   REAL    NOT NULL,
+  nb_joueurs    INTEGER NOT NULL,
+  total         INTEGER NOT NULL,
+  cree_le       TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mouvements (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  admin_id      INTEGER NOT NULL,
+  type          TEXT    NOT NULL,
+  montant       INTEGER NOT NULL,
+  motif         TEXT    NOT NULL,
+  cashback_id   INTEGER NULL,
+  solde_apres   INTEGER NOT NULL,
+  cree_le       TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mouvements_user ON mouvements (user_id, cree_le);
+CREATE TABLE IF NOT EXISTS admin_actions (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id      INTEGER NULL,
+  action        TEXT    NOT NULL,
+  details       TEXT    NOT NULL,
+  ip            TEXT    NOT NULL,
+  cree_le       TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_admin_actions_date ON admin_actions (cree_le);

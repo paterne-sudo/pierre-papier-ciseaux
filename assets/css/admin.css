@@ -1,0 +1,88 @@
+/* Espace d'administration — même identité que le jeu (encre, jaune, rouge), en plus sobre pour lire des chiffres. */
+body.admin{background:#f6f2e6;height:auto;min-height:100%}
+.adm{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.adm-side{background:#1b1b1b;color:#fff4cf;padding:18px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.adm-logo{display:flex;align-items:center;gap:10px;color:#ffd23f;text-decoration:none;font:800 20px/1 'Baloo 2',sans-serif}
+.adm-logo i{width:38px;height:38px;border-radius:11px;background:#ffd23f;display:grid;place-items:center;flex:none}
+.adm-logo img{width:30px;height:20px;object-fit:contain}
+.adm-logo small{display:block;font:700 11px Nunito,sans-serif;color:#c9bd95;margin-top:2px}
+.adm-nav{display:grid;gap:4px}
+.adm-nav a{color:#fff4cf;text-decoration:none;font-weight:800;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;align-items:center}
+.adm-nav a:hover{background:#2e2a1f}
+.adm-nav a[aria-current=page]{background:#ffd23f;color:#1b1b1b}
+.adm-moi{margin-top:auto;display:grid;gap:8px;font-weight:800;font-size:14px}
+.adm-moi small{display:block;color:#c9bd95;font-weight:700}
+.adm-moi button{width:100%;min-height:44px;border:2px solid #fff4cf;border-radius:10px;background:transparent;color:#fff4cf;font:800 14px Nunito,sans-serif;cursor:pointer}
+.adm-main{padding:clamp(16px,3vw,36px);display:grid;gap:20px;align-content:start;max-width:1280px;width:100%}
+.adm-titre{font:800 clamp(26px,3vw,36px)/1.1 'Baloo 2',sans-serif;margin:0}
+.adm h2{font:800 20px/1.2 'Baloo 2',sans-serif;margin:0 0 12px}
+.carte{background:#fff;border:2px solid #1b1b1b;border-radius:16px;padding:18px;min-width:0}
+.grille{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.deux{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.tuile{background:#fff;border:2px solid #1b1b1b;border-radius:14px;padding:14px 16px;display:grid;gap:2px;min-width:0}
+.tuile .tl{font-size:13px;font-weight:800;color:#4a4433}
+.tuile b{font:800 clamp(22px,2.4vw,28px)/1.15 'Baloo 2',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tuile small{font-size:13px;font-weight:700;color:#4a4433}
+.tuile-bon{border-left:8px solid #0f7a3d}.tuile-mauvais{border-left:8px solid #e63946}.tuile-info{border-left:8px solid #1d4ed8}.tuile-neutre{border-left:8px solid #ffd23f}
+.groupe-titre{font:800 15px Nunito,sans-serif;margin:6px 0 -4px;color:#4a4433}
+.alerte{background:#fff3c4;border:2px solid #1b1b1b;border-radius:14px;padding:12px 16px;font-weight:800}
+.alerte a{color:#1b1b1b}
+/* Tableaux */
+.tab-wrap{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+.t th{text-align:left;font-size:13px;color:#4a4433;padding:8px 10px;border-bottom:2px solid #1b1b1b;white-space:nowrap}
+.t td{padding:10px;border-bottom:1px solid #e7e0cc;vertical-align:middle}
+.t tr:hover td{background:#fffbea}
+.t .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.t a{font-weight:800}
+.vide{color:#4a4433;font-weight:700;padding:14px 0;margin:0}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:800;border:2px solid #1b1b1b;white-space:nowrap}
+.badge-bon{background:#d9fbe8}.badge-mauvais{background:#ffe1e3}.badge-info{background:#dfe8ff}.badge-neutre{background:#f1ecdc}
+.vplus{color:#0f7a3d;font-weight:800}.vmoins{color:#b00020;font-weight:800}
+/* Formulaires admin */
+.filtres{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filtres label{display:grid;gap:4px;font-weight:800;font-size:14px}
+.champ{height:46px;border:2px solid #1b1b1b;border-radius:12px;background:#fff;color:#1b1b1b;font:700 16px Nunito,sans-serif;padding:0 12px;min-width:0}
+select.champ{padding-right:8px}
+.btn{min-height:46px;padding:0 18px;border:2px solid #1b1b1b;border-radius:12px;background:#ffd23f;color:#1b1b1b;font:800 15px Nunito,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px}
+.btn:hover{filter:brightness(.97)}
+.btn-noir{background:#1b1b1b;color:#ffd23f}.btn-rouge{background:#e63946;color:#fff}.btn-vert{background:#3ddc84}.btn-blanc{background:#fff}
+.btn-petit{min-height:36px;padding:0 12px;font-size:13px}
+.fadm{display:grid;gap:12px}
+.fadm label{display:grid;gap:4px;font-weight:800;font-size:14px}
+.fadm .ligne{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.fadm .pwd .champ{width:100%;padding-right:52px}
+.fadm .err{margin:0}
+.aide{font-size:13px;font-weight:700;color:#4a4433;margin:0}
+.fiche-tete{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.fiche-tete .gros{font:800 clamp(28px,3.4vw,40px)/1 'Baloo 2',sans-serif}
+.pagin{display:flex;gap:14px;align-items:center;justify-content:flex-end;margin-top:12px;font-weight:800}
+.pagin a{color:#1b1b1b}
+/* Graphique : gain par jour (barres HTML) */
+.jours{display:grid;gap:6px}
+.jour{display:grid;grid-template-columns:52px minmax(0,1fr) 96px;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.jour .barre{height:18px;background:#f1ecdc;border-radius:6px;position:relative;overflow:hidden}
+.jour .barre i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:#0f7a3d}
+.jour .barre i.neg{background:#e63946}
+.jour .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.repart{display:grid;gap:8px}
+.repart div{display:grid;grid-template-columns:80px minmax(0,1fr) 60px;gap:10px;align-items:center;font-weight:800;font-size:14px}
+.repart .barre{height:16px;background:#f1ecdc;border-radius:6px;overflow:hidden}
+.repart .barre i{display:block;height:100%;background:#1d4ed8}
+@media(max-width:900px){
+  .adm{grid-template-columns:minmax(0,1fr)}
+  .adm-side{position:sticky;top:0;z-index:10;height:auto;padding:10px 12px;gap:10px;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .adm-logo small{display:none}
+  .adm-nav{order:3;flex-basis:100%;display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}
+  .adm-nav a{flex:none;min-height:40px;padding:8px 12px;background:#2e2a1f}
+  .adm-moi{margin:0 0 0 auto;display:flex;align-items:center;gap:10px}
+  .adm-moi span{display:none}
+  .adm-moi button{width:auto;padding:0 12px;min-height:40px}
+}
+@media(max-width:640px){
+  table.t.stack thead{display:none}
+  table.t.stack tr{display:grid;padding:10px 0;border-bottom:1px solid #e7e0cc}
+  table.t.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}
+  table.t.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:#4a4433;font-size:13px}
+  table.t.stack td:empty{display:none}
+}

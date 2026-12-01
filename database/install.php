@@ -1,8 +1,10 @@
 <?php
 /**
- * Crée les tables. À lancer une seule fois, en ligne de commande :
+ * Crée les tables (et ajoute les colonnes manquantes lors d'une mise à jour).
+ * À lancer en ligne de commande, autant de fois que nécessaire :
  *     php database/install.php
- * (Sur un hébergement sans terminal : importe schema.mysql.sql dans phpMyAdmin.)
+ * (Sur un hébergement sans terminal : importe schema.mysql.sql dans phpMyAdmin,
+ *  puis exécute les ALTER TABLE indiqués dans le README pour une mise à jour.)
  */
 declare(strict_types=1);
 
@@ -16,12 +18,25 @@ $pdo = new PDO($config['db']['dsn'], $config['db']['user'] ?? null, $config['db'
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
 $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
-$fichier = __DIR__ . ($sqlite ? '/schema.sqlite.sql' : '/schema.mysql.sql');
-$sql = file_get_contents($fichier);
-
-// Retire les commentaires puis exécute chaque instruction
+$sql = file_get_contents(__DIR__ . ($sqlite ? '/schema.sqlite.sql' : '/schema.mysql.sql'));
 $sql = preg_replace('/^\s*--.*$/m', '', $sql);
 foreach (array_filter(array_map('trim', explode(';', $sql))) as $instruction) {
     $pdo->exec($instruction);
 }
-echo 'Tables créées (' . ($sqlite ? 'SQLite' : 'MySQL') . ').' . PHP_EOL;
+
+// Colonnes ajoutées après la première version
+$colonnes = [
+    ['users', 'bloque_le', $sqlite ? 'TEXT NULL' : 'DATETIME NULL'],
+    ['users', 'motif_blocage', $sqlite ? 'TEXT NULL' : 'VARCHAR(200) NULL'],
+];
+foreach ($colonnes as [$table, $colonne, $type]) {
+    $existantes = $sqlite
+        ? array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(PDO::FETCH_ASSOC), 'name')
+        : $pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array($colonne, $existantes, true)) {
+        $pdo->exec("ALTER TABLE $table ADD COLUMN $colonne $type");
+        echo "Colonne ajoutée : $table.$colonne" . PHP_EOL;
+    }
+}
+echo 'Base prête (' . ($sqlite ? 'SQLite' : 'MySQL') . ').' . PHP_EOL;
+echo 'Premier administrateur : php database/creer-admin.php' . PHP_EOL;

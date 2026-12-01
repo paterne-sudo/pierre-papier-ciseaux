@@ -28,11 +28,14 @@ function mise_restante_avant_retrait(int $userId): int
     if ($ratio <= 0) {
         return 0;
     }
+    // Recharges + cashback/bonus offerts : tout doit être joué au moins une fois avant de pouvoir être retiré
     $r = db()->prepare("SELECT COALESCE(SUM(montant), 0) FROM recharges WHERE user_id = ? AND creditee_le IS NOT NULL");
     $r->execute([$userId]);
+    $o = db()->prepare("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE user_id = ? AND montant > 0 AND type IN ('cashback', 'bonus')");
+    $o->execute([$userId]);
     $m = db()->prepare('SELECT COALESCE(SUM(mise), 0) FROM parties WHERE user_id = ?');
     $m->execute([$userId]);
-    return max(0, (int) ceil((int) $r->fetchColumn() * $ratio) - (int) $m->fetchColumn());
+    return max(0, (int) ceil(((int) $r->fetchColumn() + (int) $o->fetchColumn()) * $ratio) - (int) $m->fetchColumn());
 }
 
 /**
@@ -182,8 +185,14 @@ function retrait_envoyer(int $retraitId, array $joueur): array
  */
 function retrait_synchroniser(array $r): array
 {
-    if (retrait_est_termine($r) || $r['fedapay_id'] === null || fedapay_mode() === 'simulation') {
+    if (retrait_est_termine($r) || fedapay_mode() === 'simulation') {
         return $r;
+    }
+    if ($r['fedapay_id'] === null) {
+        // Jamais créé chez FedaPay (serveur interrompu entre le débit et l'envoi) : remboursé après 15 min
+        return strtotime((string) $r['creee_le']) < time() - 900
+            ? retrait_appliquer_statut((int) $r['id'], FEDAPAY_PAYOUT_ECHEC)
+            : $r;
     }
     $p = fedapay_lire_retrait((string) $r['fedapay_id']);
     $statut = (string) ($p['status'] ?? $r['statut']);

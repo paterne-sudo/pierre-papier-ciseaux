@@ -45,7 +45,7 @@ page_debut('Retirer mes gains', 'page-retrait');
   <?php elseif ($resteAMiser > 0): ?>
     <section class="result">
       <h1>Encore un peu de jeu</h1>
-      <p>Pour retirer, tes recharges doivent d’abord être jouées au moins une fois.</p>
+      <p>Pour retirer, tes recharges et les cadeaux reçus (cashback, bonus) doivent d’abord être joués au moins une fois.</p>
       <p>Il te reste <b><?= e(f_cfa($resteAMiser)) ?></b> à miser.</p>
       <a class="play" href="jeu.php">Jouer</a>
     </section>
