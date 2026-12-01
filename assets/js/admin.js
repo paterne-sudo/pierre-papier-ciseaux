@@ -8,3 +8,9 @@ document.addEventListener('submit', e => {
   const msg = e.target.dataset.confirmer;
   if (msg && !window.confirm(msg)) e.preventDefault();
 });
+// Bouton « Tous mes gains » de la page Ma caisse : remplit le montant du retrait
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-remplir]');
+  const champ = document.getElementById('montantRetrait');
+  if (b && champ) { champ.value = b.dataset.remplir; champ.focus(); }
+});

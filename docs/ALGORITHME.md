@@ -163,6 +163,23 @@ E = 1/3 × (+100) + 1/3 × (−50) + 1/3 × (−100) = −50/3 ≈ −16,67 F po
 Pour changer cet équilibre, il suffit de modifier `variation_solde()` dans `app/jeu.php`
 (par exemple un gain de ×1,8 au lieu de ×2), **jamais** le tirage.
 
+### La caisse (fonds de roulement)
+
+L'argent de la plateforme est suivi dans une **caisse** (`app/caisse.php`) :
+
+```
+Caisse   = apports de l'admin − retraits de l'admin + mes gains
+Mes gains = mises perdues + demi-mises des égalités − gains payés aux joueurs − cashback/bonus/corrections
+```
+
+- Quand un joueur perd (ou fait égalité), l'argent perdu entre dans la caisse ; quand il gagne, son gain sort de la caisse.
+- La caisse est exactement l'argent présent sur FedaPay qui n'appartient pas aux joueurs (hors frais FedaPay) :
+  `caisse = recharges + apports − retraits (joueurs et admin) − soldes des joueurs`.
+- **Une mise n'est acceptée que si la caisse peut payer le gain** (mise ≤ caisse). Sinon la partie est refusée
+  *avant* le tirage, avec le message « mise trop élevée ». Le tirage, lui, ne regarde jamais la caisse.
+- L'administratrice retire son argent depuis la page **Ma caisse** (envoi FedaPay vers son Mobile Money) ;
+  un retrait échoué reste dans la caisse.
+
 ---
 
 ## 5. Recharges et retraits

@@ -142,17 +142,13 @@ function admin_journal(?int $adminId, string $action, string $details): void
         ->execute([$adminId, $action, mb_substr($details, 0, 500), ip_client(), db_maintenant()]);
 }
 
-/* ---------- Fonds de cashback (fonds de roulement) ---------- */
+/* ---------- Caisse : apports et retraits de l'administratrice (calculs dans app/caisse.php) ---------- */
 
-/** Solde du fonds : apports − retraits du fonds − cashback et bonus versés aux joueurs. */
-function fonds_solde(): int
-{
-    return stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds')
-        - stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type IN ('cashback', 'bonus')");
-}
-
-/** Alimente (montant > 0) ou retire (montant < 0) de l'argent du fonds. */
-function fonds_mouvement(int $adminId, int $montant, string $motif): int
+/**
+ * Enregistre un apport dans la caisse (montant > 0), ou un retrait déjà fait à la main depuis
+ * le tableau de bord FedaPay (montant < 0). Renvoie le nouveau solde de la caisse.
+ */
+function caisse_mouvement(int $adminId, int $montant, string $motif): int
 {
     $motif = trim($motif);
     if ($montant === 0) {
@@ -162,14 +158,73 @@ function fonds_mouvement(int $adminId, int $montant, string $motif): int
         throw new InvalidArgumentException('Indique un motif (3 caractères minimum).');
     }
     return db_transaction(function () use ($adminId, $montant, $motif): int {
-        if ($montant < 0 && fonds_solde() + $montant < 0) {
-            throw new InvalidArgumentException('Le fonds ne contient que ' . f_cfa(fonds_solde()) . '.');
+        if ($montant < 0 && caisse_solde() + $montant < 0) {
+            throw new InvalidArgumentException('La caisse ne contient que ' . f_cfa(max(0, caisse_solde())) . '.');
         }
-        db()->prepare('INSERT INTO fonds (admin_id, montant, motif, cree_le) VALUES (?, ?, ?, ?)')
+        db()->prepare("INSERT INTO fonds (admin_id, montant, motif, statut, cree_le) VALUES (?, ?, ?, 'ok', ?)")
             ->execute([$adminId, $montant, mb_substr($motif, 0, 200), db_maintenant()]);
         admin_journal($adminId, $montant > 0 ? 'fonds_apport' : 'fonds_retrait', ($montant > 0 ? '+' : '') . $montant . ' F — ' . $motif);
-        return fonds_solde();
+        return caisse_solde();
     });
+}
+
+/** Enregistre un retrait de la caisse vers le Mobile Money de l'admin, puis l'envoie par FedaPay. */
+function admin_retrait_demander(int $adminId, int $montant, string $tel): array
+{
+    $min = (int) config('admin.retrait_min', 100);
+    $max = (int) config('admin.retrait_max', 1000000);
+    if ($montant < $min) {
+        throw new InvalidArgumentException('Retrait minimum : ' . f_cfa($min) . '.');
+    }
+    if ($montant > $max) {
+        throw new InvalidArgumentException('Retrait maximum : ' . f_cfa($max) . ' par opération.');
+    }
+    $id = db_transaction(function () use ($adminId, $montant, $tel): int {
+        $caisse = caisse_solde();
+        if ($montant > $caisse) {
+            throw new InvalidArgumentException('La caisse ne contient que ' . f_cfa(max(0, $caisse)) . '.');
+        }
+        $now = db_maintenant();
+        db()->prepare("INSERT INTO fonds (admin_id, montant, motif, statut, telephone, cree_le, maj_le) VALUES (?, ?, ?, 'pending', ?, ?, ?)")
+            ->execute([$adminId, -$montant, 'Retrait vers ' . tel_affichage($tel), $tel, $now, $now]);
+        return (int) db()->lastInsertId();
+    });
+    admin_journal($adminId, 'fonds_retrait', "Retrait #$id : $montant F vers " . tel_affichage($tel));
+    return admin_retrait_envoyer($id);
+}
+
+/**
+ * Envoi par FedaPay. Comme pour les joueurs : on ne remet l'argent dans la caisse (« failed ») que si
+ * l'on est sûr qu'il n'est pas parti ; dans le doute le retrait reste « en cours » et sera vérifié.
+ */
+function admin_retrait_envoyer(int $id): array
+{
+    $f = admin_retrait_trouver($id);
+    if (fedapay_mode() === 'simulation') {
+        return admin_retrait_statut($id, FEDAPAY_PAYOUT_ENVOYE, 'simulation-admin-' . $id);
+    }
+    try {
+        $fedapayId = fedapay_creer_retrait(-(int) $f['montant'], 'Retrait administratrice #' . $id, [
+            'firstname'    => 'Admin',
+            'lastname'     => 'Pierre Papier Ciseaux',
+            'phone_number' => ['number' => '+229' . $f['telephone'], 'country' => 'bj'],
+        ]);
+    } catch (Throwable $e) {
+        journal("Retrait admin #$id (création) : " . $e->getMessage());
+        return admin_retrait_statut($id, FEDAPAY_PAYOUT_ECHEC);
+    }
+    admin_retrait_statut($id, 'pending', $fedapayId);
+    try {
+        return admin_retrait_statut($id, fedapay_demarrer_retrait($fedapayId));
+    } catch (Throwable $e) {
+        journal("Retrait admin #$id (envoi) : " . $e->getMessage());
+        try {
+            $p = fedapay_lire_retrait($fedapayId);
+            return admin_retrait_statut($id, ($p['status'] ?? '') === 'pending' ? FEDAPAY_PAYOUT_ECHEC : (string) ($p['status'] ?? 'processing'));
+        } catch (Throwable $e2) {
+            return admin_retrait_statut($id, 'processing');
+        }
+    }
 }
 
 /* ---------- Actions sur les joueurs ---------- */
@@ -206,8 +261,8 @@ function admin_mouvement_sans_transaction(int $adminId, int $userId, string $typ
         if ($solde === false) {
             throw new InvalidArgumentException('Joueur introuvable.');
         }
-        if (in_array($type, ['cashback', 'bonus'], true) && $montant > 0 && $montant > fonds_solde()) {
-            throw new InvalidArgumentException('Fonds de cashback insuffisant (' . f_cfa(fonds_solde()) . '). Alimente le fonds d’abord.');
+        if ($montant > 0 && $montant > caisse_solde()) {
+            throw new InvalidArgumentException('Caisse insuffisante (' . f_cfa(max(0, caisse_solde())) . '). Alimente la caisse d’abord.');
         }
         $nouveau = (int) $solde + $montant;
         if ($nouveau < 0) {
@@ -278,8 +333,8 @@ function cashback_appliquer(int $adminId, string $debut, string $fin, float $pou
         throw new InvalidArgumentException('Aucun joueur ne reçoit de cashback avec ces réglages.');
     }
     $total = array_sum(array_column($liste, 'cashback'));
-    if ($total > fonds_solde()) {
-        throw new InvalidArgumentException('Fonds de cashback insuffisant : il faut ' . f_cfa($total) . ', le fonds contient ' . f_cfa(fonds_solde()) . '.');
+    if ($total > caisse_solde()) {
+        throw new InvalidArgumentException('Caisse insuffisante : il faut ' . f_cfa($total) . ', la caisse contient ' . f_cfa(max(0, caisse_solde())) . '.');
     }
     $motif = 'Cashback ' . rtrim(rtrim(number_format($pourcentage, 2, ',', ''), '0'), ',') . ' % des pertes du '
         . date('d/m/Y', strtotime($debut)) . ' au ' . date('d/m/Y', strtotime($fin) - 1);
@@ -334,15 +389,9 @@ function stats_tableau_de_bord(): array
         'bonus'            => stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type = 'bonus'"),
         'corrections'      => stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type = 'correction'"),
     ];
-    $s['gain_net'] = $s['gain_jeu'] - $s['cashback'] - $s['bonus'] - $s['corrections'];
-    $s['fonds'] = fonds_solde();
-    $s['fonds_apports'] = stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE montant > 0');
-    $s['fonds_net'] = stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds'); // apports − retraits du fonds
-    // Argent réel qui doit se trouver sur le compte FedaPay (hors frais FedaPay) :
-    // recharges des joueurs + argent mis dans le fonds − retraits
-    $s['caisse'] = $s['recharges'] + $s['fonds_net'] - $s['retraits'] - $s['retraits_en_cours'];
-    // Ce qui est à toi et que tu peux retirer : caisse − ce que tu dois aux joueurs − fonds de cashback restant
-    $s['marge'] = $s['caisse'] - $s['soldes'] - $s['fonds'];
+    $s += caisse_detail(); // caisse, gains, apports, retire, gains_a_retirer…
+    // Argent qui doit se trouver sur le compte FedaPay (hors frais FedaPay) : caisse + ce qui appartient aux joueurs
+    $s['fedapay_attendu'] = $s['caisse'] + $s['soldes'];
     $s['joueurs_avec_solde'] = stat_sql('SELECT COUNT(*) FROM users WHERE solde > 0');
     return $s;
 }

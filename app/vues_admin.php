@@ -6,13 +6,14 @@ declare(strict_types=1);
 
 const MENU_ADMIN = [
     'index'     => ['Tableau de bord', 'index.php'],
+    'caisse'    => ['Ma caisse', 'caisse.php'],
     'joueurs'   => ['Joueurs', 'joueurs.php'],
     'recharges' => ['Recharges', 'recharges.php'],
     'retraits'  => ['Retraits', 'retraits.php'],
     'parties'   => ['Parties', 'parties.php'],
     'support'   => ['Support', 'support.php'],
     'notifications' => ['Notifications', 'notifications.php'],
-    'cashback'  => ['Cashback & fonds', 'cashback.php'],
+    'cashback'  => ['Cashback', 'cashback.php'],
     'journal'   => ['Journal', 'journal.php'],
     'admins'    => ['Mon compte', 'admins.php'],
 ];

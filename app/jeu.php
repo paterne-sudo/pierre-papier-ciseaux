@@ -57,6 +57,10 @@ function jouer_partie(int $userId, string $choix, int $mise): array
         if ($mise > $solde) {
             throw new InvalidArgumentException('Pas assez sur ton solde.');
         }
+        // La caisse doit pouvoir payer le gain si le joueur gagne (le tirage, lui, ne change jamais)
+        if ($mise > caisse_solde()) {
+            throw new InvalidArgumentException('Cette mise est trop élevée pour le moment. Essaie une mise plus petite.');
+        }
         // Cadence : une partie par seconde au plus, vérifiée en base (valable même avec plusieurs sessions ouvertes)
         $der = db()->prepare('SELECT jouee_le FROM parties WHERE user_id = ? ORDER BY id DESC LIMIT 1');
         $der->execute([$userId]);

@@ -129,15 +129,21 @@ CREATE TABLE IF NOT EXISTS admin_actions (
   KEY idx_admin_actions_date (cree_le)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Fonds de cashback (fonds de roulement) : l'argent que l'administrateur met de côté pour payer
--- le cashback et les bonus. Solde = apports − retraits du fonds − cashback/bonus versés.
+-- Caisse (fonds de roulement) : apports de l'administratrice (+) et ses retraits (−).
+-- Caisse = apports − retraits + résultat du jeu − cashback/bonus/corrections (voir app/caisse.php).
+-- statut : ok (apport, ou retrait déjà fait à la main) | pending/started/processing/sent/failed (retrait envoyé par FedaPay)
 CREATE TABLE IF NOT EXISTS fonds (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   admin_id      INT UNSIGNED NOT NULL,
-  montant       BIGINT       NOT NULL,   -- positif = apport, négatif = retrait du fonds
+  montant       BIGINT       NOT NULL,   -- positif = apport, négatif = retrait
   motif         VARCHAR(200) NOT NULL,
+  statut        VARCHAR(20)  NOT NULL DEFAULT 'ok',
+  telephone     VARCHAR(20)  NULL,
+  fedapay_id    VARCHAR(64)  NULL,
   cree_le       DATETIME     NOT NULL,
-  PRIMARY KEY (id)
+  maj_le        DATETIME     NULL,
+  PRIMARY KEY (id),
+  KEY idx_fonds_fedapay (fedapay_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Notifications envoyées par l'administrateur (user_id NULL = tous les joueurs)

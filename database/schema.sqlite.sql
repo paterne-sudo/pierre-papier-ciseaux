@@ -106,7 +106,11 @@ CREATE TABLE IF NOT EXISTS fonds (
   admin_id      INTEGER NOT NULL,
   montant       INTEGER NOT NULL,
   motif         TEXT    NOT NULL,
-  cree_le       TEXT    NOT NULL
+  statut        TEXT    NOT NULL DEFAULT 'ok',
+  telephone     TEXT    NULL,
+  fedapay_id    TEXT    NULL,
+  cree_le       TEXT    NOT NULL,
+  maj_le        TEXT    NULL
 );
 
 CREATE TABLE IF NOT EXISTS notifications (

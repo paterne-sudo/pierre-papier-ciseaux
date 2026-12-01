@@ -52,6 +52,9 @@ return [
         'ips'                => [],
         'session_inactivite' => 1200,     // 20 min
         'mouvement_max'      => 500000,   // crédit ou débit maximum par opération (F CFA)
+        'telephone'          => '',       // ton numéro Mobile Money pour retirer l'argent de la caisse (pré-rempli)
+        'retrait_min'        => 100,      // retrait de la caisse : minimum par opération
+        'retrait_max'        => 1000000,  // retrait de la caisse : maximum par opération
     ],
 
     'fedapay' => [

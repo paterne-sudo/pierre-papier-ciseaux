@@ -27,18 +27,22 @@ admin_debut('Tableau de bord', 'index', $admin);
   <p class="alerte"><?= (int) $s['nb_retraits_en_cours'] ?> retrait(s) en cours (<?= e(f_cfa($s['retraits_en_cours'])) ?>). <a href="retraits.php?statut=en_cours">Voir les retraits</a></p>
 <?php endif; ?>
 
+<?php if ($s['caisse'] < (int) config('jeu.mise_max', 50000)): ?>
+  <p class="alerte"><?= $s['caisse'] <= 0 ? 'Ta caisse est vide : aucune partie ne peut être jouée.' : 'Ta caisse est plus petite que la mise maximum : les grosses mises sont refusées.' ?> <a href="caisse.php">Alimenter la caisse</a></p>
+<?php endif; ?>
+
 <div class="hero">
-  <?= tuile_lien('parties.php', 'Mes gains', signe_cfa($s['gain_net']), 'Jeu ' . signe_cfa($s['gain_jeu']) . ' · cashback et bonus ' . signe_cfa(-($s['cashback'] + $s['bonus'])) . ($s['corrections'] ? ' · corrections ' . signe_cfa(-$s['corrections']) : ''), $s['gain_net'] >= 0 ? 'bon' : 'mauvais') ?>
-  <?= tuile_lien('cashback.php', 'Fonds de cashback', f_cfa($s['fonds']), 'Fonds de roulement · ' . f_cfa($s['fonds_apports']) . ' apportés au total', $s['fonds'] > 0 ? 'neutre' : 'mauvais') ?>
-  <?= tuile_lien('joueurs.php?tri=solde', 'Soldes de tous les joueurs', f_cfa($s['soldes']), number_format($s['joueurs_avec_solde'], 0, ',', ' ') . ' joueur(s) avec un solde · ce que tu leur dois', 'info') ?>
+  <?= tuile_lien('caisse.php', 'Caisse (fonds de roulement)', f_cfa($s['caisse']), 'Les gains des joueurs sont pris ici, leurs pertes y arrivent · apporté ' . f_cfa($s['apports']) . ', retiré ' . f_cfa($s['retire'] + $s['en_cours']), $s['caisse'] > 0 ? 'neutre' : 'mauvais') ?>
+  <?= tuile_lien('caisse.php', 'Mes gains', signe_cfa($s['gains']), 'Pertes ' . signe_cfa($s['defaites']) . ' · égalités ' . signe_cfa($s['egalites']) . ' · gains joueurs ' . signe_cfa(-$s['victoires']) . ' · cashback/bonus ' . signe_cfa(-$s['offert']), $s['gains'] >= 0 ? 'bon' : 'mauvais') ?>
+  <?= tuile_lien('joueurs.php?tri=solde', 'Soldes de tous les joueurs', f_cfa($s['soldes']), number_format($s['joueurs_avec_solde'], 0, ',', ' ') . ' joueur(s) avec un solde · l’argent des joueurs sur leur compte', 'info') ?>
 </div>
 
 <p class="groupe-titre">Argent</p>
 <div class="grille">
-  <?= tuile('Argent attendu sur FedaPay', f_cfa($s['caisse']), 'Recharges + fonds − retraits (hors frais FedaPay)', 'neutre') ?>
-  <?= tuile('Marge retirable', signe_cfa($s['marge']), 'Attendu sur FedaPay − soldes joueurs − fonds', $s['marge'] >= 0 ? 'bon' : 'mauvais') ?>
+  <a class="tuile tuile-bon" href="caisse.php"><span class="tl">Gains à retirer</span><b><?= e(f_cfa($s['gains_a_retirer'])) ?></b><small>Retirer mes fonds →</small></a>
+  <?= tuile('Argent attendu sur FedaPay', f_cfa($s['fedapay_attendu']), 'Caisse + soldes des joueurs (hors frais FedaPay)', 'neutre') ?>
   <?= tuile('Gain du jeu (24 h)', signe_cfa($s['gain_jeu_24h']), '7 jours : ' . signe_cfa($s['gain_jeu_7j']), $s['gain_jeu_24h'] >= 0 ? 'bon' : 'mauvais') ?>
-  <?= tuile('Retraits en cours', f_cfa($s['retraits_en_cours']), $s['nb_retraits_en_cours'] . ' retrait(s)', 'info') ?>
+  <?= tuile('Retraits des joueurs en cours', f_cfa($s['retraits_en_cours']), $s['nb_retraits_en_cours'] . ' retrait(s)', 'info') ?>
 </div>
 
 <p class="groupe-titre">Flux</p>

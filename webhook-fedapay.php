@@ -36,6 +36,8 @@ if ($fedapayId !== '') {
             $r = retrait_par_fedapay($fedapayId);
             if ($r !== null) {
                 retrait_synchroniser($r);
+            } elseif (($f = admin_retrait_par_fedapay($fedapayId)) !== null) {
+                admin_retrait_synchroniser($f); // retrait de l'administratrice
             }
         } elseif (str_starts_with($nomEvenement, 'transaction')) {
             recharge_synchroniser($fedapayId);

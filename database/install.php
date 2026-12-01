@@ -29,6 +29,10 @@ $colonnes = [
     ['users', 'bloque_le', $sqlite ? 'TEXT NULL' : 'DATETIME NULL'],
     ['users', 'motif_blocage', $sqlite ? 'TEXT NULL' : 'VARCHAR(200) NULL'],
     ['users', 'notif_lue', $sqlite ? 'INTEGER NOT NULL DEFAULT 0' : 'BIGINT NOT NULL DEFAULT 0'],
+    ['fonds', 'statut', $sqlite ? "TEXT NOT NULL DEFAULT 'ok'" : "VARCHAR(20) NOT NULL DEFAULT 'ok'"],
+    ['fonds', 'telephone', $sqlite ? 'TEXT NULL' : 'VARCHAR(20) NULL'],
+    ['fonds', 'fedapay_id', $sqlite ? 'TEXT NULL' : 'VARCHAR(64) NULL'],
+    ['fonds', 'maj_le', $sqlite ? 'TEXT NULL' : 'DATETIME NULL'],
 ];
 foreach ($colonnes as [$table, $colonne, $type]) {
     $existantes = $sqlite

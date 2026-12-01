@@ -69,6 +69,35 @@ Ouvre http://localhost:8000.
 Lance toujours le serveur intégré **avec `router.php`** : sans lui, `php -S` ignore les `.htaccess` et laisse lire
 `database/`, `storage/journal.log`, `tests/`… depuis le navigateur. Ce serveur sert uniquement au développement, jamais en ligne.
 
+## Administration (`/admin`)
+
+Crée ton compte (tu es la seule administratrice) puis connecte-toi sur http://localhost:8000/admin/ :
+
+```bash
+php database/creer-admin.php       # relance-le pour changer le mot de passe oublié
+```
+
+Chaque action sur l'argent ou un compte joueur demande ton mot de passe et reste dans le **Journal**.
+
+| Page | Rôle |
+|---|---|
+| Tableau de bord | **Caisse**, **Mes gains**, **Soldes de tous les joueurs**, gains à retirer, argent attendu sur FedaPay, activité |
+| Ma caisse | Alimenter la caisse, **retirer mes fonds** vers mon Mobile Money (FedaPay), détail de mes gains, historique |
+| Joueurs / fiche joueur | Recherche, solde, parties ; créditer, débiter, bonus, cashback ; **bloquer** un tricheur ; lui écrire |
+| Recharges, Retraits | Suivi des paiements et des envois, vérification chez FedaPay |
+| Parties | Toutes les parties, par joueur |
+| Support | Messages des joueurs (« Contacter le support »), non-lus, réponses |
+| Notifications | Message à **tous les joueurs** (cloche avec compteur dans le jeu) |
+| Cashback | X % des pertes d'une période, versé à tous les perdants (pris dans la caisse) |
+| Journal, Mon compte | Historique de tes actions ; mot de passe et dernières connexions |
+
+**La caisse (fonds de roulement).** C'est l'argent que tu mets pour faire tourner la plateforme : les gains des joueurs
+y sont pris, leurs mises perdues (et la moitié des mises en cas d'égalité) y arrivent, le cashback et les bonus y sont pris.
+`Caisse = apports − tes retraits + mes gains`. Une mise n'est acceptée que si la caisse peut payer le gain :
+**alimente la caisse avant d'ouvrir le jeu** (caisse vide = aucune partie possible). Détail : `docs/ALGORITHME.md`.
+
+Mise à jour d'une base existante : `php database/install.php` ajoute les nouvelles tables et colonnes sans rien effacer.
+
 ## Brancher FedaPay (mode test)
 
 1. Crée un compte sur [fedapay.com](https://fedapay.com) et passe le tableau de bord en **mode Sandbox**.
@@ -138,9 +167,13 @@ app/                     Code serveur (non accessible depuis le navigateur)
   jeu.php                Règles et tirage
   recharges.php          Crédit des recharges (une seule fois)
   retraits.php           Retraits : débit, envoi, remboursement si échec
+  caisse.php             Caisse (fonds de roulement), mes gains, retraits de l'admin
+  messages.php           Notifications et support
+  admin.php, vues_admin.php, admin_init.php   Administration
   securite.php           HTTPS, en-têtes, limites d'essais
   fedapay.php            Client API FedaPay + vérification des webhooks
   vues.php, fonctions.php
+admin/                   Pages d'administration
 assets/                  CSS, JS, images des mains, sons
 config/config.example.php
 database/                Schémas SQL + install.php
