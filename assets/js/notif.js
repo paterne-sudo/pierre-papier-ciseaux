@@ -8,7 +8,8 @@
 'use strict';
 (() => {
   const admin = /\/admin\//.test(location.pathname);
-  const URL_API = admin ? 'api-notifs.php' : 'api/notifs.php';
+  const vivants = document.querySelectorAll('[data-live]');   // montants du tableau de bord mis à jour en direct
+  const URL_API = admin ? 'api-notifs.php' + (vivants.length ? '?chiffres=1' : '') : 'api/notifs.php';
   const CLE = admin ? 'ppc-nonlus-admin' : 'ppc-nonlus-joueur';
   const RAPIDE = 3000;   // page affichée : la sonnerie arrive en 3 s au plus
   const FOND = 15000;    // onglet en arrière-plan : économise l'hébergement
@@ -47,6 +48,14 @@
     if (a) a.textContent = texte + (n ? ' (' + n + ')' : '');
   }
   function afficher(d) {
+    if (d.chiffres) {
+      for (const el of vivants) {
+        const v = d.chiffres[el.dataset.live];
+        if (!v) continue;
+        const texte = el.dataset.signe ? v.signe : v.brut;
+        if (el.textContent !== texte) { el.textContent = texte; el.classList.remove('flash-maj'); void el.offsetWidth; el.classList.add('flash-maj'); }
+      }
+    }
     if (admin) {
       badge(document.querySelector('.adm-nav a[href="support.php"]'), 'nb', d.support);
       return;

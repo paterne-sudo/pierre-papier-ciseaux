@@ -33,11 +33,15 @@ admin_debut('Tableau de bord', 'index', $admin);
   <p class="alerte"><?= $s['caisse'] <= 0 ? 'Ta caisse est vide : aucune partie ne peut être jouée.' : 'Ta caisse est plus petite que la mise maximum : les grosses mises sont refusées.' ?> <a href="caisse.php">Alimenter la caisse</a></p>
 <?php endif; ?>
 
-<div class="hero">
-  <?= tuile_lien('caisse.php', 'Caisse (fonds de roulement)', f_cfa($s['caisse']), 'Les gains des joueurs sont pris ici, leurs pertes y arrivent · apporté ' . f_cfa($s['apports']) . ', retiré ' . f_cfa($s['retire'] + $s['en_cours']), $s['caisse'] > 0 ? 'neutre' : 'mauvais') ?>
-  <?= tuile_lien('caisse.php', 'Mes gains', signe_cfa($s['gains']), 'Pertes ' . signe_cfa($s['defaites']) . ' · égalités ' . signe_cfa($s['egalites']) . ' · gains joueurs ' . signe_cfa(-$s['victoires']) . ' · cashback/bonus ' . signe_cfa(-$s['offert']), $s['gains'] >= 0 ? 'bon' : 'mauvais') ?>
-  <?= tuile_lien('joueurs.php?tri=solde', 'Soldes de tous les joueurs', f_cfa($s['soldes']), number_format($s['joueurs_avec_solde'], 0, ',', ' ') . ' joueur(s) avec un solde · l’argent des joueurs sur leur compte', 'info') ?>
+<?php $c = plateforme_chiffres(); ?>
+<div class="hero hero4">
+  <a class="tuile tuile-info" href="#argent"><span class="tl">Argent total sur la plateforme</span><b><?= live('total', $c['total']) ?></b><small>Recharges + mes dépôts − retraits des joueurs − mes retraits</small></a>
+  <a class="tuile tuile-<?= $c['caisse'] > 0 ? 'neutre' : 'mauvais' ?>" href="caisse.php"><span class="tl">Ma caisse (fonds de roulement)</span><b><?= live('caisse', $c['caisse']) ?></b><small>Ce qui est à moi : mes dépôts + ce que les joueurs perdent − ce qu’ils gagnent − mes retraits</small></a>
+  <a class="tuile tuile-<?= $c['gains'] >= 0 ? 'bon' : 'mauvais' ?>" href="caisse.php"><span class="tl">Mes gains</span><b><?= live('gains', $c['gains'], true) ?></b><small>Dont <?= live('gains_a_retirer', $c['gains_a_retirer']) ?> pas encore retirés</small></a>
+  <a class="tuile tuile-info" href="joueurs.php?tri=solde"><span class="tl">Soldes de tous les joueurs</span><b><?= live('soldes', $c['soldes']) ?></b><small>L’argent des joueurs sur leur compte (à eux, pas à moi)</small></a>
 </div>
+
+<div id="argent"><?= cartes_argent($c) ?></div>
 
 <section class="carte depot-rapide">
   <h2>Recharger la caisse</h2>
@@ -55,8 +59,6 @@ admin_debut('Tableau de bord', 'index', $admin);
 
 <p class="groupe-titre">Argent</p>
 <div class="grille">
-  <a class="tuile tuile-bon" href="caisse.php"><span class="tl">Gains à retirer</span><b><?= e(f_cfa($s['gains_a_retirer'])) ?></b><small>Retirer mes fonds →</small></a>
-  <?= tuile('Argent attendu sur FedaPay', f_cfa($s['fedapay_attendu']), 'Caisse + soldes des joueurs (hors frais FedaPay)', 'neutre') ?>
   <?= tuile('Gain du jeu (24 h)', signe_cfa($s['gain_jeu_24h']), '7 jours : ' . signe_cfa($s['gain_jeu_7j']), $s['gain_jeu_24h'] >= 0 ? 'bon' : 'mauvais') ?>
   <?= tuile('Retraits des joueurs en cours', f_cfa($s['retraits_en_cours']), $s['nb_retraits_en_cours'] . ' retrait(s)', 'info') ?>
 </div>

@@ -117,3 +117,10 @@ a.tuile:hover{border-color:#000;box-shadow:3px 3px 0 #1b1b1b}
 .ligne3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .depot-rapide .fadm{gap:12px}
 .vbarre{text-decoration:line-through;color:#8a8270}
+/* Montants mis à jour en direct */
+.flash-maj{animation:flashMaj 1.2s ease-out}
+@keyframes flashMaj{0%{background:#ffd23f}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.flash-maj{animation:none}}
+.hero4{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.hero4 .tuile b{font-size:clamp(24px,2.4vw,32px)}
+#argent{margin-top:18px}

@@ -218,3 +218,23 @@ function admin_depot_synchroniser(string $fedapayId): ?array
     $t = fedapay_lire_transaction($fedapayId);
     return admin_depot_statut((int) $f['id'], (string) ($t['status'] ?? 'pending'), isset($t['amount']) ? (int) $t['amount'] : null);
 }
+
+/**
+ * Tous les chiffres de l'argent de la plateforme (tableau de bord, mis à jour toutes les 3 s).
+ * Argent total sur la plateforme = recharges des joueurs + mes dépôts − retraits des joueurs − mes retraits
+ *                                = soldes des joueurs (leur argent) + caisse (mon argent).
+ */
+function plateforme_chiffres(): array
+{
+    $d = caisse_detail();
+    $d['recharges'] = caisse_somme('SELECT COALESCE(SUM(montant), 0) FROM recharges WHERE creditee_le IS NOT NULL');
+    $d['retraits_joueurs'] = caisse_somme("SELECT COALESCE(SUM(montant), 0) FROM retraits WHERE statut <> 'failed'");
+    $d['mes_retraits'] = $d['retire'] + $d['en_cours'];
+    $d['soldes'] = caisse_somme('SELECT COALESCE(SUM(solde), 0) FROM users');
+    $d['total'] = $d['recharges'] + $d['apports'] - $d['retraits_joueurs'] - $d['mes_retraits'];
+    // Montants affichés en négatif dans les tableaux
+    foreach (['retraits_joueurs', 'mes_retraits', 'victoires', 'offert', 'ajustements'] as $k) {
+        $d[$k . '_moins'] = -$d[$k];
+    }
+    return $d;
+}

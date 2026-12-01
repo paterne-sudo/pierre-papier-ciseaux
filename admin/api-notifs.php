@@ -17,4 +17,12 @@ if (admin_courant() === null) {
     json_reponse(['ok' => false], 401);
 }
 $s = support_non_lus_admin();
-json_reponse(['ok' => true, 'support' => $s, 'total' => $s]);
+$reponse = ['ok' => true, 'support' => $s, 'total' => $s];
+// Tableau de bord : les montants de la caisse et de la plateforme, mis à jour en direct
+if (isset($_GET['chiffres'])) {
+    $reponse['chiffres'] = [];
+    foreach (plateforme_chiffres() as $cle => $v) {
+        $reponse['chiffres'][$cle] = ['brut' => f_cfa((int) $v), 'signe' => signe_cfa((int) $v)];
+    }
+}
+json_reponse($reponse);
