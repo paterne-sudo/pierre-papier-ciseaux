@@ -26,8 +26,14 @@ function page_debut(string $titre, string $classe = ''): void
 
 function page_fin(array $scripts = []): void
 {
-    if (utilisateur() !== null) {
-        $scripts[] = 'notif.js'; // joueur connecté : cloche à jour et sonnerie des notifications
+    if (($moi = utilisateur()) !== null) {
+        // joueur connecté : cloche à jour et sonnerie des notifications (instantanée si Pusher est configuré)
+        $balise = temps_reel_balise(['private-joueurs', 'private-joueur-' . $moi['id']], 'api/temps-reel.php');
+        if ($balise !== '') {
+            echo $balise;
+            $scripts[] = 'vendor/pusher.min.js';
+        }
+        $scripts[] = 'notif.js';
     }
     foreach ($scripts as $s) {
         $v = '?v=' . (string) @filemtime(RACINE . '/assets/js/' . $s);

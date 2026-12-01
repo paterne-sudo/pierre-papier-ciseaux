@@ -34,7 +34,10 @@ function notifier(int $adminId, ?int $userId, string $titre, string $message): i
     }
     db()->prepare('INSERT INTO notifications (user_id, admin_id, titre, message, cree_le) VALUES (?, ?, ?, ?, ?)')
         ->execute([$userId, $adminId, $titre, $message, db_maintenant()]);
-    return (int) db()->lastInsertId();
+    $id = (int) db()->lastInsertId();
+    // Sonnerie immédiate chez les joueurs connectés
+    temps_reel_envoyer([$userId === null ? 'private-joueurs' : 'private-joueur-' . $userId], 'nouveau', ['type' => 'notification']);
+    return $id;
 }
 
 /** Notifications d'un joueur (envoyées à tous depuis son inscription, ou à lui seul). */
@@ -68,6 +71,8 @@ function support_envoyer(int $userId, string $auteur, string $message, ?int $adm
     }
     db()->prepare('INSERT INTO support_messages (user_id, auteur, admin_id, message, cree_le) VALUES (?, ?, ?, ?, ?)')
         ->execute([$userId, $auteur === 'admin' ? 'admin' : 'joueur', $adminId, $message, db_maintenant()]);
+    // Sonnerie immédiate chez l'autre partie (le joueur si l'admin répond, l'admin si un joueur écrit)
+    temps_reel_envoyer([$auteur === 'admin' ? 'private-joueur-' . $userId : 'private-admin'], 'nouveau', ['type' => 'support', 'joueur' => $userId]);
 }
 
 function support_conversation(int $userId, int $limite = 100): array

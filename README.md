@@ -100,6 +100,20 @@ ou webhook, jamais deux fois). Détail : `docs/ALGORITHME.md`.
 
 Mise à jour d'une base existante : `php database/install.php` ajoute les nouvelles tables et colonnes sans rien effacer.
 
+## Sonnerie instantanée (temps réel avec Pusher)
+
+Sans réglage, les pages vérifient les nouveaux messages toutes les 10 s. Pour que la sonnerie retentisse **à l'instant**
+où tu envoies une notification (ou où un joueur écrit au support) :
+
+1. Crée un compte gratuit sur https://pusher.com → **Channels** → *Create app* (offre gratuite « Sandbox » :
+   100 connexions simultanées, 200 000 messages par jour). Choisis le cluster le plus proche (ex. `eu`).
+2. Dans *App Keys*, copie `app_id`, `key`, `secret` et `cluster` dans la section `'temps_reel'` de `config/config.php`
+   (`key` va dans `'cle'`). Garde le `secret` privé.
+
+C'est tout : les joueurs et l'admin reçoivent un signal par WebSocket (canaux privés signés par ton serveur, sans aucun
+contenu de message), puis la page relit les compteurs et sonne. Si Pusher est indisponible, la vérification régulière prend le relais.
+La bibliothèque `assets/js/vendor/pusher.min.js` (pusher-js 8.6.0, licence MIT) est incluse dans le dépôt.
+
 ## Brancher FedaPay (mode test)
 
 1. Crée un compte sur [fedapay.com](https://fedapay.com) et passe le tableau de bord en **mode Sandbox**.
@@ -155,8 +169,7 @@ Résumé des protections et **liste de contrôle pour l'hébergement** : [docs/S
 
 - **Voix** : remplace `assets/sons/pierre.mp3`, `papier.mp3`, `ciseaux.mp3` (un mot par fichier, ~0,6 s).
 - **Sonnerie des notifications** : remplace `assets/sons/notification.mp3`. Elle retentit chez le joueur quand tu lui écris
-  (notification ou réponse du support) et chez toi dans l'admin quand un joueur écrit au support (vérification toutes les 20 s,
-  qui ne prolonge pas la session). Le bouton son du jeu la coupe aussi.
+  (notification ou réponse du support) et chez toi dans l'admin quand un joueur écrit au support. Le bouton son du jeu la coupe aussi.
 - **Mains** : `assets/img/mains/` (`pierre.webp`, `papier.webp`, `ciseaux.webp` et les versions `robot-…`), pointant vers la droite.
 - **Montants** : section `'jeu'` de `config/config.php`.
 - **Couleurs** : variables en haut de `assets/css/app.css`.
@@ -174,6 +187,7 @@ app/                     Code serveur (non accessible depuis le navigateur)
   retraits.php           Retraits : débit, envoi, remboursement si échec
   caisse.php             Caisse (fonds de roulement), mes gains, retraits de l'admin
   messages.php           Notifications et support
+  temps_reel.php         Sonnerie instantanée (Pusher), facultatif
   admin.php, vues_admin.php, admin_init.php   Administration
   securite.php           HTTPS, en-têtes, limites d'essais
   fedapay.php            Client API FedaPay + vérification des webhooks

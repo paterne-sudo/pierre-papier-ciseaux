@@ -34,6 +34,7 @@ ini_set('log_errors', '1');
 require __DIR__ . '/db.php';
 require __DIR__ . '/fonctions.php';
 require __DIR__ . '/securite.php';
+require __DIR__ . '/temps_reel.php';
 
 // Erreur inattendue : rien de technique n'est montré au joueur en production, tout va dans le journal.
 set_exception_handler(function (Throwable $e): void {

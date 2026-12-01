@@ -53,9 +53,12 @@ function entetes_securite(): void
     header('Referrer-Policy: same-origin');
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    // Temps réel (Pusher) : seule la connexion WebSocket vers le cluster configuré est ajoutée
+    $tr = temps_reel_config();
+    $connect = "'self'" . ($tr ? ' wss://ws-' . $tr['cluster'] . '.pusher.com' : '');
     header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
         . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-        . "img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+        . "img-src 'self' data:; media-src 'self'; connect-src $connect; object-src 'none'; base-uri 'none'; "
         . "frame-ancestors 'none'; form-action 'self' https://fedapay.com https://*.fedapay.com");
     if (en_https()) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');

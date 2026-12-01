@@ -59,6 +59,15 @@ return [
         'retrait_max'        => 1000000,  // retrait de la caisse : maximum par opération
     ],
 
+    // Sonnerie INSTANTANÉE des notifications (facultatif) : crée une app gratuite sur https://pusher.com
+    // (Channels, offre Sandbox), puis copie ici « App Keys ». Vide = vérification toutes les 10 s.
+    'temps_reel' => [
+        'app_id'  => '',
+        'cle'     => '',      // « key »
+        'secret'  => '',      // « secret » : ne le montre à personne
+        'cluster' => '',      // ex. : 'eu' ou 'mt1'
+    ],
+
     'fedapay' => [
         // 'sandbox' = paiements de test, 'live' = vrais paiements.
         // 'simulation' = aucun appel à FedaPay (accepté seulement si env = 'dev').
