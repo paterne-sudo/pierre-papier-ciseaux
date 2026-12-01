@@ -38,8 +38,12 @@ function jouer_partie(int $userId, string $choix, int $mise): array
         throw new InvalidArgumentException('Choisis Pierre, Papier ou Ciseaux.');
     }
     $min = (int) config('jeu.mise_min', 10);
+    $max = (int) config('jeu.mise_max', 50000);
     if ($mise < $min) {
         throw new InvalidArgumentException('Mise minimum : ' . f_cfa($min) . '.');
+    }
+    if ($mise > $max) {
+        throw new InvalidArgumentException('Mise maximum : ' . f_cfa($max) . '.');
     }
 
     return db_transaction(function () use ($userId, $choix, $mise): array {
@@ -52,6 +56,13 @@ function jouer_partie(int $userId, string $choix, int $mise): array
         $solde = (int) $solde;
         if ($mise > $solde) {
             throw new InvalidArgumentException('Pas assez sur ton solde.');
+        }
+        // Cadence : une partie par seconde au plus, vérifiée en base (valable même avec plusieurs sessions ouvertes)
+        $der = db()->prepare('SELECT jouee_le FROM parties WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+        $der->execute([$userId]);
+        $derniere = $der->fetchColumn();
+        if ($derniere !== false && time() - (int) strtotime((string) $derniere) < (int) ceil((float) config('jeu.delai_parties', 1.0))) {
+            throw new InvalidArgumentException('Doucement ! Attends une seconde.');
         }
 
         $robot = COUPS[random_int(0, 2)];

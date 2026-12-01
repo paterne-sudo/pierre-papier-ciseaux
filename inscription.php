@@ -14,8 +14,15 @@ if (est_post()) {
     csrf_exiger();
     $nom = (string) ($_POST['nom'] ?? '');
     $tel = (string) ($_POST['telephone'] ?? '');
-    [$id, $erreur] = inscrire($nom, $tel, (string) ($_POST['mot_de_passe'] ?? ''), !empty($_POST['majeur']));
+    $cleIp = 'inscription:ip:' . ip_client();
+    if (($attente = limite_attente($cleIp)) > 0) {
+        [$id, $erreur] = [null, 'Trop de comptes créés depuis cette connexion. Réessaie dans ' . duree_lisible($attente) . '.'];
+    } else {
+        [$id, $erreur] = inscrire($nom, $tel, (string) ($_POST['mot_de_passe'] ?? ''), !empty($_POST['majeur']));
+    }
     if ($id !== null) {
+        limite_compter($cleIp, 5, 3600, 3600); // 5 comptes maximum par heure et par IP
+        journal('Nouveau compte #' . $id . ' depuis ' . ip_client());
         ouvrir_session($id);
         flash('ok', 'Bienvenue ' . trim($nom) . ' ! Recharge ton compte pour commencer à jouer.');
         rediriger('recharge.php');
@@ -37,7 +44,7 @@ page_debut('Inscription');
     <label>Numéro de téléphone
       <span class="tel"><span>+229</span><input name="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="01 97 00 00 00" value="<?= e($tel) ?>" required></span>
     </label>
-    <label>Mot de passe <small style="font-weight:700">(6 caractères minimum)</small><span class="pwd"><input class="inp" name="mot_de_passe" type="password" autocomplete="new-password" minlength="6" required><?= bouton_oeil() ?></span></label>
+    <label>Mot de passe <small style="font-weight:700">(8 caractères minimum)</small><span class="pwd"><input class="inp" name="mot_de_passe" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><?= bouton_oeil() ?></span></label>
     <label class="check"><input type="checkbox" name="majeur" value="1" required><span>J’ai 18 ans ou plus</span></label>
     <p class="err" role="alert"><?= e($erreur) ?></p>
     <button class="play" type="submit">Créer mon compte</button>

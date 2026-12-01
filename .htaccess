@@ -1,5 +1,8 @@
 # Pierre Papier Ciseaux — Apache (hébergement mutualisé)
 Options -Indexes
+ServerSignature Off
+# Taille maximum d'une requête : 1 Mo (aucun envoi de fichier sur ce site)
+LimitRequestBody 1048576
 DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
@@ -14,6 +17,9 @@ DirectoryIndex index.php
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "same-origin"
+  Header always unset X-Powered-By
   <FilesMatch "\.(webp|mp3|css|js)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>

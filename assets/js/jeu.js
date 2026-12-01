@@ -6,6 +6,7 @@
   if (!app) return;
   const CSRF = app.dataset.csrf;
   const MIN = Number(app.dataset.min) || 10;
+  const MAX = Number(app.dataset.max) || 50000;
   let solde = Number(app.dataset.solde) || 0;
   let choix = null, occupe = false;
 
@@ -21,7 +22,8 @@
   montrer('pierre', 'pierre');
 
   const mise = () => Math.floor(Number($('mise').value) || 0);
-  const setMise = v => { $('mise').value = Math.max(MIN, Math.min(v, Math.max(solde, MIN))); rendu(); };
+  const plafond = () => Math.min(MAX, Math.max(solde, MIN));
+  const setMise = v => { $('mise').value = Math.max(MIN, Math.min(v, plafond())); rendu(); };
 
   function rendu() {
     $('solde').textContent = fcfa(solde);
@@ -30,12 +32,13 @@
     if (solde < MIN) msg = 'Ton solde est vide : recharge pour jouer.';
     else if (!choix) msg = 'Choisis Pierre, Papier ou Ciseaux.';
     else if (m < MIN) msg = 'Mise minimum : ' + fcfa(MIN) + '.';
+    else if (m > MAX) msg = 'Mise maximum : ' + fcfa(MAX) + '.';
     else if (m > solde) msg = 'Pas assez sur ton solde.';
     else msg = 'Gagné : +' + fcfa(m) + ' · Égalité : −' + fcfa(Math.ceil(m / 2)) + ' · Perdu : −' + fcfa(m);
     $('hint').textContent = msg;
     const vide = solde < MIN;
     $('play').textContent = vide ? 'Recharger mon compte' : 'Lancer';
-    $('play').disabled = !vide && (occupe || !choix || m < MIN || m > solde);
+    $('play').disabled = !vide && (occupe || !choix || m < MIN || m > MAX || m > solde);
     for (const b of document.querySelectorAll('.move')) b.setAttribute('aria-pressed', String(b.dataset.m === choix));
   }
 
@@ -92,7 +95,7 @@
   async function jouer() {
     if (solde < MIN) { location.href = 'recharge.php'; return; }
     const m = mise();
-    if (occupe || !choix || m < MIN || m > solde) return;
+    if (occupe || !choix || m < MIN || m > MAX || m > solde) return;
     occupe = true; rendu();
     const v = $('verdict'), arene = $('arena');
     v.className = 'verdict'; arene.classList.remove('won'); $('lMe').classList.remove('winner');
@@ -119,7 +122,7 @@
     if (d.resultat === 'egalite') { v.textContent = 'Égalité… −' + fcfa(-d.variation); v.classList.add('draw'); jingle('egalite'); }
     else if (d.resultat === 'gagne') { v.textContent = 'Gagné ! +' + fcfa(d.variation); v.classList.add('win'); feter(d.variation); jingle('gagne'); }
     else { v.textContent = 'Perdu… −' + fcfa(-d.variation); v.classList.add('lose'); jingle('perdu'); }
-    if (mise() > solde && solde >= MIN) $('mise').value = solde;
+    if (mise() > solde && solde >= MIN) $('mise').value = Math.min(solde, MAX);
     occupe = false; rendu();
   }
 
@@ -127,7 +130,7 @@
   $('moves').addEventListener('click', e => { const b = e.target.closest('.move'); if (!b || occupe) return; choix = b.dataset.m; rendu(); });
   $('minus').addEventListener('click', () => setMise(mise() - 10));
   $('plus').addEventListener('click', () => setMise(mise() + 10));
-  $('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setMise(b.dataset.v === 'all' ? solde : Number(b.dataset.v)); });
+  $('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setMise(b.dataset.v === 'all' ? plafond() : Number(b.dataset.v)); });
   $('mise').addEventListener('input', rendu);
   $('play').addEventListener('click', jouer);
 
@@ -140,6 +143,6 @@
   bMenu.addEventListener('click', () => { menu.hidden = !menu.hidden; bMenu.setAttribute('aria-expanded', String(!menu.hidden)); });
   document.addEventListener('click', e => { if (!e.target.closest('#menu') && !e.target.closest('#meBtn')) { menu.hidden = true; bMenu.setAttribute('aria-expanded', 'false'); } });
 
-  if (solde >= MIN && mise() > solde) $('mise').value = solde;
+  if (solde >= MIN && mise() > solde) $('mise').value = Math.min(solde, MAX);
   rendu();
 })();

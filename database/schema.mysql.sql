@@ -61,3 +61,12 @@ CREATE TABLE IF NOT EXISTS retraits (
   KEY idx_retraits_user (user_id, creee_le),
   CONSTRAINT fk_retraits_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Limites d'essais (connexion, inscription, recharges, retraits) par numéro, par IP ou par joueur.
+CREATE TABLE IF NOT EXISTS limites (
+  cle            VARCHAR(100) NOT NULL,
+  compteur       INT          NOT NULL DEFAULT 0,
+  debut          INT          NOT NULL,   -- horodatage Unix du début de la fenêtre
+  bloque_jusqua  INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (cle)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

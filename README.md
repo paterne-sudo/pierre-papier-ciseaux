@@ -21,7 +21,7 @@ Jeu web de pierre-papier-ciseaux contre un robot, avec mise et recharge par Mobi
 
 ## Règles
 
-- Mise minimum **10 F** (réglable dans la config).
+- Mise de **10 F** à **50 000 F** (réglable dans la config).
 - **Gagné** : +mise · **Égalité** : −moitié de la mise (arrondie au-dessus) · **Perdu** : −mise.
 - Le coup du robot est tiré **sur le serveur** avec `random_int` (générateur cryptographique) :
   il ne dépend ni de la mise, ni du solde du joueur, ni de la caisse. Chaque main a une chance sur trois.
@@ -95,7 +95,7 @@ FedaPay peut aussi la demander pour activer ton compte marchand.
 
 1. Envoie tous les fichiers dans `public_html` (ou un sous-dossier).
 2. Crée la base MySQL et importe `database/schema.mysql.sql` dans phpMyAdmin.
-   **Mise à jour d'une installation existante** : réimporte le fichier (ou relance `php database/install.php`) pour créer la nouvelle table `retraits` ; les tables existantes ne sont pas touchées.
+   **Mise à jour d'une installation existante** : réimporte le fichier (ou relance `php database/install.php`) pour créer les nouvelles tables (`retraits`, `limites`) ; les tables existantes ne sont pas touchées.
 3. Crée `config/config.php` sur le serveur avec `'env' => 'prod'`, la base, `app_url` en **https**, et les clés FedaPay.
 4. Active le HTTPS (Let's Encrypt, souvent gratuit chez l'hébergeur).
 5. Vérifie que `https://TON-SITE/config/config.php` renvoie bien « Forbidden » (les `.htaccess` bloquent `app/`, `config/`, `database/`, `docs/`, `storage/`, `tests/`).
@@ -107,15 +107,16 @@ location = /router.php { deny all; }
 location ~ /\. { deny all; }
 ```
 
-## Sécurité en place
+## Sécurité
 
-- Mots de passe hachés (`password_hash`), session régénérée à la connexion, cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` en HTTPS)
-- Jeton CSRF sur tous les formulaires et sur l'API du jeu
-- Requêtes SQL préparées ; soldes modifiés dans des transactions avec verrou de ligne
-- Blocage 60 s après 5 mots de passe faux ; délai minimum d'une seconde entre deux parties
-- Webhook FedaPay vérifié par signature HMAC-SHA256, puis paiement ou retrait relu chez FedaPay
-- Retrait : mot de passe redemandé, numéro du compte uniquement, plafonds par retrait et par 24 h, remboursement automatique en cas d'échec
-- Journal des événements importants dans `storage/journal.log`
+Résumé des protections et **liste de contrôle pour l'hébergement** : [docs/SECURITE.md](docs/SECURITE.md).
+
+- Limites d'essais en base (connexion, inscription, recharges, mot de passe de retrait), messages qui ne révèlent pas qui est inscrit
+- Mots de passe de 8 caractères minimum, hachés en Argon2id/bcrypt ; session stricte avec expiration
+- CSRF, CSP stricte, HSTS, HTTPS forcé en production, en-têtes anti-cadre
+- Mise maximum, une partie par seconde au plus, tirage et solde côté serveur
+- Paiements relus chez FedaPay, crédit et remboursement uniques, webhook signé
+- Retrait : mot de passe, numéro du compte uniquement, plafonds, recharges à miser avant de retirer
 
 ## Personnaliser
 
@@ -135,11 +136,13 @@ app/                     Code serveur (non accessible depuis le navigateur)
   jeu.php                Règles et tirage
   recharges.php          Crédit des recharges (une seule fois)
   retraits.php           Retraits : débit, envoi, remboursement si échec
+  securite.php           HTTPS, en-têtes, limites d'essais
   fedapay.php            Client API FedaPay + vérification des webhooks
   vues.php, fonctions.php
 assets/                  CSS, JS, images des mains, sons
 config/config.example.php
 database/                Schémas SQL + install.php
 docs/ALGORITHME.md       Structure du jeu et algorithme du tirage
+docs/SECURITE.md         Protections et liste de contrôle de l'hébergement
 tests/tests.php
 ```

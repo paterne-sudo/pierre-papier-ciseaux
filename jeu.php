@@ -5,12 +5,13 @@ require __DIR__ . '/app/bootstrap.php';
 
 $u = exiger_connexion();
 $min = (int) config('jeu.mise_min', 10);
+$max = (int) config('jeu.mise_max', 50000);
 $miseDepart = max($min, min(100, $u['solde']));
 
 page_debut('Jouer', 'page-jeu');
 ?>
 <canvas id="fx" aria-hidden="true"></canvas>
-<main class="app" id="jeu" data-csrf="<?= e(csrf_jeton()) ?>" data-solde="<?= (int) $u['solde'] ?>" data-min="<?= $min ?>">
+<main class="app" id="jeu" data-csrf="<?= e(csrf_jeton()) ?>" data-solde="<?= (int) $u['solde'] ?>" data-min="<?= $min ?>" data-max="<?= $max ?>">
   <div class="top">
     <button class="me" id="meBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menu">
       <span class="av"><?= e(mb_strtoupper(mb_substr($u['nom'], 0, 1))) ?></span><span class="hi">Salut, <?= e($u['nom']) ?></span>
@@ -44,10 +45,10 @@ page_debut('Jouer', 'page-jeu');
   </section>
 
   <section class="mise" aria-label="Ta mise">
-    <p class="step">2. Ta mise (<?= e(f_cfa($min)) ?> minimum)</p>
+    <p class="step">2. Ta mise (<?= e(f_cfa($min)) ?> à <?= e(f_cfa($max)) ?>)</p>
     <div class="bet">
       <button id="minus" type="button" aria-label="Moins 10">−</button>
-      <label class="amount"><input type="number" id="mise" min="<?= $min ?>" step="10" value="<?= $miseDepart ?>" inputmode="numeric" aria-label="Mise"><span>F</span></label>
+      <label class="amount"><input type="number" id="mise" min="<?= $min ?>" max="<?= $max ?>" step="10" value="<?= $miseDepart ?>" inputmode="numeric" aria-label="Mise"><span>F</span></label>
       <button id="plus" type="button" aria-label="Plus 10">+</button>
     </div>
     <div class="quick" id="quick"><button type="button" data-v="10">10</button><button type="button" data-v="100">100</button><button type="button" data-v="500">500</button><button type="button" data-v="all">Tout</button></div>

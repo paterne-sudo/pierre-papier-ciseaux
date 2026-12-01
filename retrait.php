@@ -13,10 +13,8 @@ $montant = min(max($min, $u['solde']), $max);
 if (est_post()) {
     csrf_exiger();
     $montant = (int) ($_POST['montant'] ?? 0);
-    $req = db()->prepare('SELECT mot_de_passe FROM users WHERE id = ?');
-    $req->execute([$u['id']]);
-    if (!password_verify((string) ($_POST['mot_de_passe'] ?? ''), (string) $req->fetchColumn())) {
-        $erreur = 'Mot de passe incorrect.';
+    if ($erreurMdp = verifier_mdp_joueur($u, (string) ($_POST['mot_de_passe'] ?? ''))) {
+        $erreur = $erreurMdp;
     } else {
         try {
             $retraitId = retrait_demander((int) $u['id'], $montant, $u['telephone']);
@@ -29,6 +27,7 @@ if (est_post()) {
 }
 
 $peutRetirer = $u['solde'] >= $min;
+$resteAMiser = mise_restante_avant_retrait((int) $u['id']);
 page_debut('Retirer mes gains', 'page-retrait');
 ?>
 <main class="page recharge retrait">
@@ -42,6 +41,13 @@ page_debut('Retirer mes gains', 'page-retrait');
       <h1>Pas encore assez</h1>
       <p>Le retrait minimum est de <?= e(f_cfa($min)) ?>. Continue à jouer pour atteindre ce montant.</p>
       <a class="play" href="jeu.php">Retour au jeu</a>
+    </section>
+  <?php elseif ($resteAMiser > 0): ?>
+    <section class="result">
+      <h1>Encore un peu de jeu</h1>
+      <p>Pour retirer, tes recharges doivent d’abord être jouées au moins une fois.</p>
+      <p>Il te reste <b><?= e(f_cfa($resteAMiser)) ?></b> à miser.</p>
+      <a class="play" href="jeu.php">Jouer</a>
     </section>
   <?php else: ?>
   <form class="form" id="fRetrait" method="post" action="retrait.php" novalidate>

@@ -47,3 +47,10 @@ CREATE TABLE IF NOT EXISTS retraits (
   maj_le        TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_retraits_user ON retraits (user_id, creee_le);
+
+CREATE TABLE IF NOT EXISTS limites (
+  cle            TEXT    PRIMARY KEY,
+  compteur       INTEGER NOT NULL DEFAULT 0,
+  debut          INTEGER NOT NULL,
+  bloque_jusqua  INTEGER NOT NULL DEFAULT 0
+);

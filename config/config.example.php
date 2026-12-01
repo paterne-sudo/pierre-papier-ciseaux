@@ -25,12 +25,26 @@ return [
 
     'jeu' => [
         'mise_min'       => 10,       // F CFA
+        'mise_max'       => 50000,    // F CFA : limite le risque qu'un gros parieur chanceux vide la caisse
         'recharge_min'   => 100,      // F CFA
         'recharge_max'   => 500000,   // F CFA
         'delai_parties'  => 1.0,      // secondes minimum entre deux parties (anti-robot)
         'retrait_min'      => 500,     // F CFA
         'retrait_max'      => 200000,  // F CFA par retrait
         'retrait_max_jour' => 500000,  // F CFA retirés au maximum par joueur et par 24 h
+        // Avant de retirer, le joueur doit avoir misé au moins ce multiple de ses recharges (1.0 = 100 %).
+        // Empêche « recharger puis retirer sans jouer » (frais FedaPay à ta charge, blanchiment).
+        'retrait_mise_requise' => 1.0,
+        'recharges_par_heure'  => 10,  // demandes de recharge maximum par joueur et par heure
+    ],
+
+    'securite' => [
+        // Redirige tout le trafic HTTP vers HTTPS. null = automatique (oui quand env = 'prod').
+        'https_obligatoire'  => null,
+        // true seulement si le site est derrière Cloudflare / un proxy qui envoie X-Forwarded-For et X-Forwarded-Proto.
+        'proxy_de_confiance' => false,
+        'session_inactivite' => 1800,   // secondes sans activité avant déconnexion (30 min)
+        'session_duree_max'  => 43200,  // durée maximum d'une session (12 h)
     ],
 
     'fedapay' => [

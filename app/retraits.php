@@ -19,6 +19,23 @@ function retraits_dernieres_24h(int $userId): int
 }
 
 /**
+ * Montant qu'il reste à miser avant de pouvoir retirer (0 = retrait possible).
+ * Règle : total misé ≥ retrait_mise_requise × total rechargé.
+ */
+function mise_restante_avant_retrait(int $userId): int
+{
+    $ratio = (float) config('jeu.retrait_mise_requise', 1.0);
+    if ($ratio <= 0) {
+        return 0;
+    }
+    $r = db()->prepare("SELECT COALESCE(SUM(montant), 0) FROM recharges WHERE user_id = ? AND creditee_le IS NOT NULL");
+    $r->execute([$userId]);
+    $m = db()->prepare('SELECT COALESCE(SUM(mise), 0) FROM parties WHERE user_id = ?');
+    $m->execute([$userId]);
+    return max(0, (int) ceil((int) $r->fetchColumn() * $ratio) - (int) $m->fetchColumn());
+}
+
+/**
  * Enregistre la demande et débite le solde. Renvoie l'id du retrait.
  * Lève InvalidArgumentException si la demande n'est pas valable.
  */
@@ -40,6 +57,10 @@ function retrait_demander(int $userId, int $montant, string $tel): int
         $solde = (int) $req->fetchColumn();
         if ($montant > $solde) {
             throw new InvalidArgumentException('Ton solde (' . f_cfa($solde) . ') est insuffisant.');
+        }
+        $reste = mise_restante_avant_retrait($userId);
+        if ($reste > 0) {
+            throw new InvalidArgumentException('Avant de retirer, mise encore ' . f_cfa($reste) . ' (tes recharges doivent être jouées au moins une fois).');
         }
         $deja = retraits_dernieres_24h($userId);
         if ($deja + $montant > $maxJour) {

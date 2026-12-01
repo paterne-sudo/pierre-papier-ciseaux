@@ -24,7 +24,10 @@ if (est_post()) {
         $erreur = 'Montant maximum : ' . f_cfa($max) . '.';
     } elseif ($telNorm === null) {
         $erreur = 'Entre un numéro Mobile Money valide (8 ou 10 chiffres).';
+    } elseif (($attente = limite_attente('recharge:user:' . $u['id'])) > 0) {
+        $erreur = 'Trop de demandes de recharge. Réessaie dans ' . duree_lisible($attente) . '.';
     } else {
+        limite_compter('recharge:user:' . $u['id'], (int) config('jeu.recharges_par_heure', 10), 3600, 3600);
         $rechargeId = recharge_creer((int) $u['id'], $montant, $telNorm);
 
         if (fedapay_mode() === 'simulation') {
