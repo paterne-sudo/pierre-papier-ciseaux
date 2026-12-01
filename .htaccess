@@ -1,0 +1,18 @@
+# Pierre Papier Ciseaux — Apache (hébergement mutualisé)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Dossiers internes jamais accessibles depuis le navigateur
+  RewriteRule ^(app|config|database|storage)(/|$) - [F,L]
+  # Fichiers cachés (.git, .env…)
+  RewriteRule (^|/)\. - [F,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  <FilesMatch "\.(webp|mp3|css|js)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>

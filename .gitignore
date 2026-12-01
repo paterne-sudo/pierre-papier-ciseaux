@@ -1,0 +1,7 @@
+# Configuration réelle (mots de passe, clés FedaPay) : ne jamais l'envoyer sur GitHub
+config/config.php
+# Données locales
+storage/*
+!storage/.htaccess
+!storage/.gitkeep
+.DS_Store

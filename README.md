@@ -1,0 +1,125 @@
+# Pierre Papier Ciseaux
+
+Jeu web de pierre-papier-ciseaux contre un robot, avec mise et recharge par Mobile Money
+(MTN MoMo, Moov Money, Celtiis Cash) via **FedaPay**. PHP + MySQL, responsive (téléphone, tablette, ordinateur).
+
+## Pages
+
+| Page | Rôle |
+|---|---|
+| `index.php` | Accueil animé (démo en boucle, bandeau, bouton « Commencer à jouer ») |
+| `connexion.php` | Connexion (numéro + mot de passe) |
+| `inscription.php` | Création de compte (nom, numéro, mot de passe, 18 ans et plus) |
+| `jeu.php` | La partie : choix, mise, animation, voix « Pierre… Papier… Ciseaux ! », confettis |
+| `recharge.php` | Recharge du solde par Mobile Money (redirige vers la page de paiement FedaPay) |
+| `recharge-retour.php` | Retour après paiement : vérifie le paiement chez FedaPay puis crédite |
+| `webhook-fedapay.php` | Notification serveur à serveur de FedaPay (crédite même si le joueur ferme son navigateur) |
+| `paiement-simule.php` | Faux paiement pour tester sans FedaPay (uniquement en mode dev) |
+| `api/jouer.php` | API appelée par le jeu : tire le coup du robot et met à jour le solde |
+
+## Règles
+
+- Mise minimum **10 F** (réglable dans la config).
+- **Gagné** : +mise · **Égalité** : −moitié de la mise (arrondie au-dessus) · **Perdu** : −mise.
+- Le coup du robot est tiré **sur le serveur** avec `random_int` (générateur cryptographique) :
+  il ne dépend ni de la mise, ni du solde du joueur, ni de la caisse. Chaque main a une chance sur trois.
+- Chaque partie est enregistrée dans la table `parties` (contrôle, litiges). Les joueurs ne voient pas cet historique.
+
+## Prérequis
+
+- PHP **8.1** ou plus, avec les extensions `pdo_mysql`, `curl`, `mbstring`
+- MySQL 5.7+ ou MariaDB 10.3+
+- (Optionnel, pour tester vite) `pdo_sqlite`
+
+## Lancer sur ton ordinateur
+
+```bash
+git clone https://github.com/paterne-sudo/pierre-papier-ciseaux.git
+cd pierre-papier-ciseaux
+cp config/config.example.php config/config.php
+```
+
+Dans `config/config.php` :
+- **Test rapide sans MySQL** : remplace la ligne `'dsn'` par celle en commentaire (`sqlite:`).
+- **Avec MySQL** : crée une base `pierre_papier_ciseaux`, puis mets ton utilisateur et ton mot de passe.
+- Laisse `'env' => 'dev'` et `'mode' => 'simulation'` pour tester la recharge sans FedaPay.
+
+```bash
+php database/install.php      # crée les tables
+php -S localhost:8000         # lance le site
+php tests/tests.php           # (optionnel) vérifie les règles et la signature des webhooks
+```
+
+Ouvre http://localhost:8000.
+
+## Brancher FedaPay (mode test)
+
+1. Crée un compte sur [fedapay.com](https://fedapay.com) et passe le tableau de bord en **mode Sandbox**.
+2. Copie ta **clé secrète** (`sk_sandbox_…`) : *Paramètres > Clés API*.
+3. Dans `config/config.php` :
+   ```php
+   'fedapay' => [
+       'mode'           => 'sandbox',
+       'secret_key'     => 'sk_sandbox_...',
+       'webhook_secret' => 'wh_sandbox_...',
+   ],
+   ```
+4. Mets la vraie adresse du site dans `'app_url'` : FedaPay renvoie le joueur sur `app_url/recharge-retour.php`.
+5. Dans *Webhooks*, ajoute l'adresse `https://TON-SITE/webhook-fedapay.php`, puis copie son secret (`wh_sandbox_…`).
+   Le webhook doit être joignable depuis Internet (pas `localhost`).
+6. Fais une recharge de test avec les numéros de test indiqués dans la documentation FedaPay.
+
+Le solde n'est **jamais** crédité sur la seule foi de l'adresse de retour : le serveur relit le paiement
+chez FedaPay (`GET /transactions/{id}`) et ne crédite qu'une fois, même si le retour et le webhook arrivent tous les deux.
+
+**Passer en réel** : `'mode' => 'live'`, clés `sk_live_…` et `wh_live_…`, `'env' => 'prod'`.
+⚠️ Au Bénin, les jeux d'argent sont encadrés (LONAB). Obtiens l'autorisation nécessaire avant d'encaisser de l'argent réel ;
+FedaPay peut aussi la demander pour activer ton compte marchand.
+
+## Mettre en ligne (hébergement mutualisé)
+
+1. Envoie tous les fichiers dans `public_html` (ou un sous-dossier).
+2. Crée la base MySQL et importe `database/schema.mysql.sql` dans phpMyAdmin.
+3. Crée `config/config.php` sur le serveur avec `'env' => 'prod'`, la base, `app_url` en **https**, et les clés FedaPay.
+4. Active le HTTPS (Let's Encrypt, souvent gratuit chez l'hébergeur).
+5. Vérifie que `https://TON-SITE/config/config.php` renvoie bien « Forbidden » (les `.htaccess` bloquent `app/`, `config/`, `database/`, `storage/`, `tests/`).
+
+Avec **Nginx**, ajoute :
+```nginx
+location ~ ^/(app|config|database|storage|tests)/ { deny all; }
+location ~ /\. { deny all; }
+```
+
+## Sécurité en place
+
+- Mots de passe hachés (`password_hash`), session régénérée à la connexion, cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` en HTTPS)
+- Jeton CSRF sur tous les formulaires et sur l'API du jeu
+- Requêtes SQL préparées ; soldes modifiés dans des transactions avec verrou de ligne
+- Blocage 60 s après 5 mots de passe faux ; délai minimum d'une seconde entre deux parties
+- Webhook FedaPay vérifié par signature HMAC-SHA256, puis paiement relu chez FedaPay
+- Journal des événements importants dans `storage/journal.log`
+
+## Personnaliser
+
+- **Voix** : remplace `assets/sons/pierre.mp3`, `papier.mp3`, `ciseaux.mp3` (un mot par fichier, ~0,6 s).
+- **Mains** : `assets/img/mains/` (`pierre.webp`, `papier.webp`, `ciseaux.webp` et les versions `robot-…`), pointant vers la droite.
+- **Montants** : section `'jeu'` de `config/config.php`.
+- **Couleurs** : variables en haut de `assets/css/app.css`.
+
+## Structure
+
+```
+api/jouer.php            API de la partie
+app/                     Code serveur (non accessible depuis le navigateur)
+  bootstrap.php          Config, session, chargement
+  db.php                 Connexion MySQL/SQLite, transactions
+  auth.php               Inscription, connexion
+  jeu.php                Règles et tirage
+  recharges.php          Crédit des recharges (une seule fois)
+  fedapay.php            Client API FedaPay + vérification des webhooks
+  vues.php, fonctions.php
+assets/                  CSS, JS, images des mains, sons
+config/config.example.php
+database/                Schémas SQL + install.php
+tests/tests.php
+```
