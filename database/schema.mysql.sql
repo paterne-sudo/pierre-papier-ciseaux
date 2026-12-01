@@ -127,3 +127,14 @@ CREATE TABLE IF NOT EXISTS admin_actions (
   PRIMARY KEY (id),
   KEY idx_admin_actions_date (cree_le)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Fonds de cashback (fonds de roulement) : l'argent que l'administrateur met de côté pour payer
+-- le cashback et les bonus. Solde = apports − retraits du fonds − cashback/bonus versés.
+CREATE TABLE IF NOT EXISTS fonds (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  admin_id      INT UNSIGNED NOT NULL,
+  montant       BIGINT       NOT NULL,   -- positif = apport, négatif = retrait du fonds
+  motif         VARCHAR(200) NOT NULL,
+  cree_le       DATETIME     NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -12,7 +12,7 @@ $LIBELLES = [
     'credit' => ['Crédit', 'bon'], 'debit' => ['Débit', 'mauvais'], 'blocage' => ['Blocage', 'mauvais'], 'deblocage' => ['Déblocage', 'bon'],
     'cashback_masse' => ['Cashback en masse', 'bon'], 'mdp_refuse' => ['Mot de passe refusé', 'mauvais'],
     'creation_admin' => ['Nouvel admin', 'info'], 'admin_active' => ['Admin réactivé', 'info'], 'admin_desactive' => ['Admin désactivé', 'mauvais'],
-    'mdp_change' => ['Mot de passe changé', 'info'], 'verif_recharge' => ['Vérif. recharge', 'neutre'], 'verif_retrait' => ['Vérif. retrait', 'neutre'],
+    'mdp_change' => ['Mot de passe changé', 'info'], 'fonds_apport' => ['Fonds alimenté', 'bon'], 'fonds_retrait' => ['Retrait du fonds', 'mauvais'], 'mdp_reinit' => ['Mot de passe réinitialisé', 'info'], 'verif_recharge' => ['Vérif. recharge', 'neutre'], 'verif_retrait' => ['Vérif. retrait', 'neutre'],
 ];
 
 admin_debut('Journal', 'journal', $admin);

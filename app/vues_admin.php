@@ -10,9 +10,9 @@ const MENU_ADMIN = [
     'recharges' => ['Recharges', 'recharges.php'],
     'retraits'  => ['Retraits', 'retraits.php'],
     'parties'   => ['Parties', 'parties.php'],
-    'cashback'  => ['Cashback', 'cashback.php'],
+    'cashback'  => ['Cashback & fonds', 'cashback.php'],
     'journal'   => ['Journal', 'journal.php'],
-    'admins'    => ['Administrateurs', 'admins.php'],
+    'admins'    => ['Mon compte', 'admins.php'],
 ];
 
 function admin_debut(string $titre, string $actif, ?array $admin): void
@@ -36,12 +36,12 @@ function admin_debut(string $titre, string $actif, ?array $admin): void
   <aside class="adm-side">
     <a class="adm-logo" href="index.php"><i><img src="../assets/img/mains/pierre.webp" alt=""></i><span>Admin<small>Pierre Papier Ciseaux</small></span></a>
     <nav class="adm-nav" aria-label="Administration">
-      <?php foreach (MENU_ADMIN as $cle => [$libelle, $lien]): if ($cle === 'cashback' && $admin['role'] !== 'super') continue; ?>
+      <?php foreach (MENU_ADMIN as $cle => [$libelle, $lien]): ?>
         <a href="<?= e($lien) ?>"<?= $cle === $actif ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a>
       <?php endforeach; ?>
     </nav>
     <div class="adm-moi">
-      <span><?= e($admin['nom']) ?> <small><?= $admin['role'] === 'super' ? 'Super admin' : 'Agent' ?></small></span>
+      <span><?= e($admin['nom']) ?> <small>Administrateur</small></span>
       <form method="post" action="deconnexion.php"><?= csrf_champ() ?><button type="submit">Se déconnecter</button></form>
     </div>
   </aside>
@@ -67,6 +67,12 @@ function tuile(string $libelle, string $valeur, string $detail = '', string $ton
 {
     return '<div class="tuile tuile-' . e($ton) . '"><span class="tl">' . e($libelle) . '</span><b>' . e($valeur) . '</b>'
         . ($detail !== '' ? '<small>' . e($detail) . '</small>' : '') . '</div>';
+}
+
+/** Grande tuile cliquable (haut du tableau de bord). */
+function tuile_lien(string $lien, string $libelle, string $valeur, string $detail, string $ton): string
+{
+    return '<a class="tuile tuile-' . e($ton) . '" href="' . e($lien) . '"><span class="tl">' . e($libelle) . '</span><b>' . e($valeur) . '</b><small>' . e($detail) . '</small></a>';
 }
 
 function badge(string $texte, string $ton = 'neutre'): string

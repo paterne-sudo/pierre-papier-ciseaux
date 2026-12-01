@@ -99,3 +99,11 @@ CREATE TABLE IF NOT EXISTS admin_actions (
   cree_le       TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_admin_actions_date ON admin_actions (cree_le);
+
+CREATE TABLE IF NOT EXISTS fonds (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id      INTEGER NOT NULL,
+  montant       INTEGER NOT NULL,
+  motif         TEXT    NOT NULL,
+  cree_le       TEXT    NOT NULL
+);

@@ -132,7 +132,7 @@ function admin_creer(string $identifiant, string $nom, string $mdp, string $role
         return [null, 'Cet identifiant existe déjà.'];
     }
     db()->prepare('INSERT INTO admins (identifiant, nom, mot_de_passe, role, actif, cree_le) VALUES (?, ?, ?, ?, 1, ?)')
-        ->execute([$identifiant, trim($nom), password_hash($mdp, algo_mdp()), $role === 'super' ? 'super' : 'agent', db_maintenant()]);
+        ->execute([$identifiant, trim($nom), password_hash($mdp, algo_mdp()), 'super', db_maintenant()]);
     return [(int) db()->lastInsertId(), null];
 }
 
@@ -140,6 +140,36 @@ function admin_journal(?int $adminId, string $action, string $details): void
 {
     db()->prepare('INSERT INTO admin_actions (admin_id, action, details, ip, cree_le) VALUES (?, ?, ?, ?, ?)')
         ->execute([$adminId, $action, mb_substr($details, 0, 500), ip_client(), db_maintenant()]);
+}
+
+/* ---------- Fonds de cashback (fonds de roulement) ---------- */
+
+/** Solde du fonds : apports − retraits du fonds − cashback et bonus versés aux joueurs. */
+function fonds_solde(): int
+{
+    return stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds')
+        - stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type IN ('cashback', 'bonus')");
+}
+
+/** Alimente (montant > 0) ou retire (montant < 0) de l'argent du fonds. */
+function fonds_mouvement(int $adminId, int $montant, string $motif): int
+{
+    $motif = trim($motif);
+    if ($montant === 0) {
+        throw new InvalidArgumentException('Le montant ne peut pas être nul.');
+    }
+    if (mb_strlen($motif) < 3) {
+        throw new InvalidArgumentException('Indique un motif (3 caractères minimum).');
+    }
+    return db_transaction(function () use ($adminId, $montant, $motif): int {
+        if ($montant < 0 && fonds_solde() + $montant < 0) {
+            throw new InvalidArgumentException('Le fonds ne contient que ' . f_cfa(fonds_solde()) . '.');
+        }
+        db()->prepare('INSERT INTO fonds (admin_id, montant, motif, cree_le) VALUES (?, ?, ?, ?)')
+            ->execute([$adminId, $montant, mb_substr($motif, 0, 200), db_maintenant()]);
+        admin_journal($adminId, $montant > 0 ? 'fonds_apport' : 'fonds_retrait', ($montant > 0 ? '+' : '') . $montant . ' F — ' . $motif);
+        return fonds_solde();
+    });
 }
 
 /* ---------- Actions sur les joueurs ---------- */
@@ -175,6 +205,9 @@ function admin_mouvement_sans_transaction(int $adminId, int $userId, string $typ
         $solde = $req->fetchColumn();
         if ($solde === false) {
             throw new InvalidArgumentException('Joueur introuvable.');
+        }
+        if (in_array($type, ['cashback', 'bonus'], true) && $montant > 0 && $montant > fonds_solde()) {
+            throw new InvalidArgumentException('Fonds de cashback insuffisant (' . f_cfa(fonds_solde()) . '). Alimente le fonds d’abord.');
         }
         $nouveau = (int) $solde + $montant;
         if ($nouveau < 0) {
@@ -245,6 +278,9 @@ function cashback_appliquer(int $adminId, string $debut, string $fin, float $pou
         throw new InvalidArgumentException('Aucun joueur ne reçoit de cashback avec ces réglages.');
     }
     $total = array_sum(array_column($liste, 'cashback'));
+    if ($total > fonds_solde()) {
+        throw new InvalidArgumentException('Fonds de cashback insuffisant : il faut ' . f_cfa($total) . ', le fonds contient ' . f_cfa(fonds_solde()) . '.');
+    }
     $motif = 'Cashback ' . rtrim(rtrim(number_format($pourcentage, 2, ',', ''), '0'), ',') . ' % des pertes du '
         . date('d/m/Y', strtotime($debut)) . ' au ' . date('d/m/Y', strtotime($fin) - 1);
     // Tout ou rien : si un crédit échoue, aucun joueur n'est crédité
@@ -298,11 +334,16 @@ function stats_tableau_de_bord(): array
         'bonus'            => stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type = 'bonus'"),
         'corrections'      => stat_sql("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE type = 'correction'"),
     ];
-    // Argent réel qui doit se trouver sur le compte FedaPay (hors frais FedaPay)
-    $s['caisse'] = $s['recharges'] - $s['retraits'] - $s['retraits_en_cours'];
-    // Ce qui reste à la plateforme une fois tous les joueurs payés
-    $s['marge'] = $s['caisse'] - $s['soldes'];
     $s['gain_net'] = $s['gain_jeu'] - $s['cashback'] - $s['bonus'] - $s['corrections'];
+    $s['fonds'] = fonds_solde();
+    $s['fonds_apports'] = stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds WHERE montant > 0');
+    $s['fonds_net'] = stat_sql('SELECT COALESCE(SUM(montant), 0) FROM fonds'); // apports − retraits du fonds
+    // Argent réel qui doit se trouver sur le compte FedaPay (hors frais FedaPay) :
+    // recharges des joueurs + argent mis dans le fonds − retraits
+    $s['caisse'] = $s['recharges'] + $s['fonds_net'] - $s['retraits'] - $s['retraits_en_cours'];
+    // Ce qui est à toi et que tu peux retirer : caisse − ce que tu dois aux joueurs − fonds de cashback restant
+    $s['marge'] = $s['caisse'] - $s['soldes'] - $s['fonds'];
+    $s['joueurs_avec_solde'] = stat_sql('SELECT COUNT(*) FROM users WHERE solde > 0');
     return $s;
 }
 

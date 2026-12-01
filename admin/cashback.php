@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/admin_init.php';
 
-$admin = exiger_admin(true);
+$admin = exiger_admin();
 $debut = (string) ($_REQUEST['debut'] ?? date('Y-m-d', strtotime('monday last week')));
 $fin = (string) ($_REQUEST['fin'] ?? date('Y-m-d', strtotime('sunday last week')));
 $pourcentage = (float) str_replace(',', '.', (string) ($_REQUEST['pourcentage'] ?? '10'));
@@ -24,7 +24,23 @@ if (!$dateValide($debut) || !$dateValide($fin) || $fin < $debut) {
 $sqlDebut = $debut . ' 00:00:00';
 $sqlFin = date('Y-m-d', strtotime($fin . ' +1 day')) . ' 00:00:00';
 
-if (est_post() && $reglagesValides) {
+$erreurFonds = '';
+if (est_post() && ($_POST['action'] ?? '') === 'fonds') {
+    csrf_exiger();
+    $montant = abs((int) ($_POST['montant'] ?? 0));
+    $sens = ($_POST['sens'] ?? 'apport') === 'retrait' ? -1 : 1;
+    if (!admin_mdp_correct($admin, (string) ($_POST['mot_de_passe'] ?? ''))) {
+        $erreurFonds = 'Mot de passe administrateur incorrect.';
+    } else {
+        try {
+            $solde = fonds_mouvement((int) $admin['id'], $sens * $montant, (string) ($_POST['motif'] ?? ''));
+            flash('ok', ($sens > 0 ? 'Fonds alimenté de ' : 'Retrait du fonds de ') . f_cfa($montant) . '. Solde du fonds : ' . f_cfa($solde) . '.');
+            rediriger('cashback.php');
+        } catch (InvalidArgumentException $e) {
+            $erreurFonds = $e->getMessage();
+        }
+    }
+} elseif (est_post() && $reglagesValides) {
     csrf_exiger();
     if (!admin_mdp_correct($admin, (string) ($_POST['mot_de_passe'] ?? ''))) {
         $erreur = 'Mot de passe administrateur incorrect.';
@@ -44,10 +60,46 @@ if (est_post() && $reglagesValides) {
 $apercu = $reglagesValides ? cashback_apercu($sqlDebut, $sqlFin, $pourcentage, $minimum) : [];
 $totalApercu = array_sum(array_column($apercu, 'cashback'));
 $deja = $reglagesValides ? cashback_chevauchement($sqlDebut, $sqlFin) : null;
+$soldeFonds = fonds_solde();
+$historiqueFonds = db()->query(
+    "SELECT 'fonds' AS src, montant, motif, cree_le FROM fonds
+     UNION ALL
+     SELECT 'mvt', -montant, motif, cree_le FROM mouvements WHERE type IN ('cashback', 'bonus')
+     ORDER BY cree_le DESC LIMIT 15"
+)->fetchAll();
 $campagnes = db()->query('SELECT c.*, a.nom AS admin_nom FROM cashbacks c LEFT JOIN admins a ON a.id = c.admin_id ORDER BY c.id DESC LIMIT 20')->fetchAll();
 
-admin_debut('Cashback', 'cashback', $admin);
+admin_debut('Cashback & fonds', 'cashback', $admin);
 ?>
+<div class="deux">
+  <section class="carte">
+    <h2>Fonds de cashback</h2>
+    <p class="fonds-solde <?= $soldeFonds > 0 ? 'vplus' : 'vmoins' ?>"><?= e(f_cfa($soldeFonds)) ?></p>
+    <p class="aide">Ton fonds de roulement pour le cashback et les bonus. Chaque cashback ou bonus versé à un joueur est pris sur ce fonds ; s’il ne suffit pas, le versement est refusé.</p>
+    <form class="fadm" method="post" action="cashback.php" style="margin-top:12px" data-confirmer="Confirmer ce mouvement du fonds ?">
+      <?= csrf_champ() ?><input type="hidden" name="action" value="fonds">
+      <div class="ligne">
+        <label>Opération<select class="champ" name="sens"><option value="apport">Alimenter (+)</option><option value="retrait">Retirer (−)</option></select></label>
+        <label>Montant (F)<input class="champ" name="montant" type="number" min="1" step="1" inputmode="numeric" required></label>
+      </div>
+      <label>Motif<input class="champ" name="motif" maxlength="200" placeholder="Ex. : fonds cashback de décembre" required></label>
+      <label>Ton mot de passe administrateur<span class="pwd"><input class="champ" name="mot_de_passe" type="password" autocomplete="current-password" required><?= bouton_oeil() ?></span></label>
+      <p class="err" role="alert"><?= e($erreurFonds) ?></p>
+      <button class="btn btn-noir" type="submit">Valider</button>
+    </form>
+  </section>
+  <section class="carte">
+    <h2>Mouvements du fonds</h2>
+    <?php if (!$historiqueFonds): ?><p class="vide">Aucun mouvement. Commence par alimenter le fonds.</p><?php else: ?>
+    <div class="tab-wrap"><table class="t stack">
+      <thead><tr><th>Date</th><th>Mouvement</th><th class="n">Montant</th></tr></thead>
+      <tbody><?php foreach ($historiqueFonds as $h): $m = (int) $h['montant']; ?>
+        <tr><td><?= e(date_fr($h['cree_le'])) ?></td><td><?= e($h['src'] === 'fonds' ? ($m > 0 ? 'Apport : ' : 'Retrait : ') . $h['motif'] : $h['motif']) ?></td><td class="n <?= $m > 0 ? 'vplus' : 'vmoins' ?>"><?= e(signe_cfa($m)) ?></td></tr>
+      <?php endforeach; ?></tbody>
+    </table></div>
+    <?php endif; ?>
+  </section>
+</div>
 <section class="carte">
   <h2>Verser un cashback sur les pertes</h2>
   <p class="aide" style="margin-bottom:12px">Chaque joueur qui a perdu de l’argent sur la période reçoit le pourcentage choisi de sa perte nette. Pour un cashback à une seule personne, passe par sa fiche joueur.</p>
