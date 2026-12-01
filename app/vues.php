@@ -26,6 +26,9 @@ function page_debut(string $titre, string $classe = ''): void
 
 function page_fin(array $scripts = []): void
 {
+    if (utilisateur() !== null) {
+        $scripts[] = 'notif.js'; // joueur connecté : cloche à jour et sonnerie des notifications
+    }
     foreach ($scripts as $s) {
         $v = '?v=' . (string) @filemtime(RACINE . '/assets/js/' . $s);
         echo '<script src="assets/js/' . e($s) . e($v) . '" defer></script>' . "\n";

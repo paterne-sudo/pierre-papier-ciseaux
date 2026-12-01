@@ -59,6 +59,9 @@ function admin_debut(string $titre, string $actif, ?array $admin): void
 function admin_fin(?array $admin, array $scripts = []): void
 {
     echo $admin ? "  </main>\n</div>\n" : "</main>\n";
+    if ($admin) {
+        $scripts[] = 'notif.js'; // badge Support à jour et sonnerie quand un joueur écrit
+    }
     foreach ($scripts as $s) {
         echo '<script src="../assets/js/' . e($s) . '?v=' . (int) @filemtime(RACINE . '/assets/js/' . $s) . '" defer></script>' . "\n";
     }

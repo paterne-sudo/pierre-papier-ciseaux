@@ -154,6 +154,9 @@ Résumé des protections et **liste de contrôle pour l'hébergement** : [docs/S
 ## Personnaliser
 
 - **Voix** : remplace `assets/sons/pierre.mp3`, `papier.mp3`, `ciseaux.mp3` (un mot par fichier, ~0,6 s).
+- **Sonnerie des notifications** : remplace `assets/sons/notification.mp3`. Elle retentit chez le joueur quand tu lui écris
+  (notification ou réponse du support) et chez toi dans l'admin quand un joueur écrit au support (vérification toutes les 20 s,
+  qui ne prolonge pas la session). Le bouton son du jeu la coupe aussi.
 - **Mains** : `assets/img/mains/` (`pierre.webp`, `papier.webp`, `ciseaux.webp` et les versions `robot-…`), pointant vers la droite.
 - **Montants** : section `'jeu'` de `config/config.php`.
 - **Couleurs** : variables en haut de `assets/css/app.css`.

@@ -41,7 +41,9 @@ function admin_courant(): ?array
         unset($_SESSION['admin_id']);
         return $cache = null;
     }
-    $_SESSION['admin_vu_le'] = time();
+    if (!defined('SANS_ACTIVITE')) {
+        $_SESSION['admin_vu_le'] = time(); // la vérification automatique des messages ne prolonge pas la session
+    }
     return $cache = $a;
 }
 

@@ -80,7 +80,11 @@ if (!empty($_SESSION['uid'])) {
         $_SESSION['regenere_le'] = $maintenant;
     }
 }
-$_SESSION['vu_le'] = $maintenant;
+// Les vérifications automatiques (cloche des notifications) ne comptent pas comme une activité :
+// sinon un onglet resté ouvert garderait la session ouverte indéfiniment.
+if (!defined('SANS_ACTIVITE') || !isset($_SESSION['vu_le'])) {
+    $_SESSION['vu_le'] = $maintenant;
+}
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/vues.php';
