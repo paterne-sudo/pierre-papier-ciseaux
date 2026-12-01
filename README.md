@@ -45,12 +45,15 @@ Dans `config/config.php` :
 - Laisse `'env' => 'dev'` et `'mode' => 'simulation'` pour tester la recharge sans FedaPay.
 
 ```bash
-php database/install.php      # crée les tables
-php -S localhost:8000         # lance le site
-php tests/tests.php           # (optionnel) vérifie les règles et la signature des webhooks
+php database/install.php           # crée les tables
+php -S localhost:8000 router.php   # lance le site (router.php bloque les dossiers internes)
+php tests/tests.php                # (optionnel) vérifie les règles et la signature des webhooks
 ```
 
 Ouvre http://localhost:8000.
+
+Lance toujours le serveur intégré **avec `router.php`** : sans lui, `php -S` ignore les `.htaccess` et laisse lire
+`database/`, `storage/journal.log`, `tests/`… depuis le navigateur. Ce serveur sert uniquement au développement, jamais en ligne.
 
 ## Brancher FedaPay (mode test)
 
@@ -87,6 +90,7 @@ FedaPay peut aussi la demander pour activer ton compte marchand.
 Avec **Nginx**, ajoute :
 ```nginx
 location ~ ^/(app|config|database|storage|tests)/ { deny all; }
+location = /router.php { deny all; }
 location ~ /\. { deny all; }
 ```
 

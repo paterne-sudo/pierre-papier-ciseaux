@@ -44,8 +44,8 @@ h1{font:800 clamp(17px,5vw,26px)/1.05 'Baloo 2',sans-serif;margin:0}
 .lbl.winner{animation:bounce .5s ease-in-out 3}
 @keyframes bounce{50%{transform:translateY(-6px) scale(1.1)}}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
-.gain{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:800 clamp(40px,12vw,72px)/1 'Baloo 2',sans-serif;color:#3ddc84;-webkit-text-stroke:3px #1b1b1b;pointer-events:none;z-index:10;animation:rise 1.6s ease-out forwards}
-@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+.gain{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:800 clamp(40px,12vw,72px)/1 'Baloo 2',sans-serif;color:#3ddc84;-webkit-text-stroke:3px #1b1b1b;pointer-events:none;z-index:10;animation:gainup 1.6s ease-out forwards}
+@keyframes gainup{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
 .choix,.mise,.foot{flex:none}
 .step{font:800 clamp(15px,2.2dvh,19px) 'Baloo 2',sans-serif;margin:0 0 4px}
 .moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}

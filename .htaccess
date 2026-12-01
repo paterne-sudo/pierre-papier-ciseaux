@@ -8,6 +8,8 @@ DirectoryIndex index.php
   RewriteRule ^(app|config|database|storage)(/|$) - [F,L]
   # Fichiers cachés (.git, .env…)
   RewriteRule (^|/)\. - [F,L]
+  # Routeur réservé au serveur de développement « php -S »
+  RewriteRule ^router\.php$ - [F,L]
 </IfModule>
 
 <IfModule mod_headers.c>
