@@ -43,3 +43,21 @@ CREATE TABLE IF NOT EXISTS recharges (
   KEY idx_recharges_user (user_id),
   CONSTRAINT fk_recharges_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Retraits des gains vers Mobile Money (FedaPay payouts). Le solde est débité à la demande
+-- et remboursé automatiquement si le transfert échoue.
+CREATE TABLE IF NOT EXISTS retraits (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED NOT NULL,
+  montant       INT UNSIGNED NOT NULL,
+  telephone     VARCHAR(15)  NOT NULL,
+  statut        VARCHAR(20)  NOT NULL DEFAULT 'pending', -- pending | started | processing | sent | failed
+  fedapay_id    VARCHAR(40)  NULL,
+  rembourse_le  DATETIME     NULL,
+  creee_le      DATETIME     NOT NULL,
+  maj_le        DATETIME     NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_retraits_fedapay (fedapay_id),
+  KEY idx_retraits_user (user_id, creee_le),
+  CONSTRAINT fk_retraits_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

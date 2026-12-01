@@ -34,3 +34,16 @@ CREATE TABLE IF NOT EXISTS recharges (
   maj_le       TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_recharges_user ON recharges (user_id);
+
+CREATE TABLE IF NOT EXISTS retraits (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  montant       INTEGER NOT NULL,
+  telephone     TEXT    NOT NULL,
+  statut        TEXT    NOT NULL DEFAULT 'pending',
+  fedapay_id    TEXT    NULL UNIQUE,
+  rembourse_le  TEXT    NULL,
+  creee_le      TEXT    NOT NULL,
+  maj_le        TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_retraits_user ON retraits (user_id, creee_le);

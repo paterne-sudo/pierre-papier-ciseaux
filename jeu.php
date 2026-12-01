@@ -18,6 +18,7 @@ page_debut('Jouer', 'page-jeu');
     <div class="menu" id="menu" hidden>
       <p><b><?= e($u['nom']) ?></b></p><p class="muted"><?= e(tel_affichage($u['telephone'])) ?></p>
       <a href="recharge.php">Recharger mon compte</a>
+      <a class="retrait-lien" href="retrait.php">Retirer mes gains</a>
       <form method="post" action="deconnexion.php"><?= csrf_champ() ?><button type="submit">Se déconnecter</button></form>
     </div>
     <div class="right">

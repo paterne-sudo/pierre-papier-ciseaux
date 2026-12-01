@@ -10,7 +10,7 @@ declare(strict_types=1);
 function chemin_interdit(string $chemin): bool
 {
     $chemin = '/' . ltrim(preg_replace('#[/\\\\]+#', '/', $chemin) ?? '', '/');
-    return (bool) preg_match('#^/(app|config|database|storage|tests)(/|$)#i', $chemin)
+    return (bool) preg_match('#^/(app|config|database|docs|storage|tests)(/|$)#i', $chemin)
         || (bool) preg_match('#(^|/)\.#', $chemin)            // .htaccess, .git, .gitignore…
         || strcasecmp($chemin, '/router.php') === 0;
 }

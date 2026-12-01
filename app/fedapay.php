@@ -20,6 +20,10 @@ function fedapay_mode(): string
 
 function fedapay_url_api(): string
 {
+    $base = (string) config('fedapay.api_base', ''); // réservé aux tests automatiques
+    if ($base !== '') {
+        return rtrim($base, '/');
+    }
     return fedapay_mode() === 'live' ? 'https://api.fedapay.com/v1' : 'https://sandbox-api.fedapay.com/v1';
 }
 
@@ -98,6 +102,50 @@ function fedapay_creer_paiement(int $montant, string $description, string $urlRe
 function fedapay_lire_transaction(string $id): array
 {
     return fedapay_extraire_transaction(fedapay_requete('GET', '/transactions/' . rawurlencode($id)));
+}
+
+/* ---------- Retraits (payouts) : envoi d'argent du compte FedaPay vers le Mobile Money du joueur ---------- */
+
+const FEDAPAY_PAYOUT_ENVOYE = 'sent';
+const FEDAPAY_PAYOUT_ECHEC = 'failed';
+
+function fedapay_extraire_payout(array $reponse): array
+{
+    $p = $reponse['v1/payout'] ?? $reponse['payout'] ?? null;
+    if ($p === null) {
+        $liste = $reponse['v1/payouts'] ?? $reponse['payouts'] ?? null;
+        $p = is_array($liste) && isset($liste[0]) ? $liste[0] : $reponse;
+    }
+    if (!isset($p['id'])) {
+        throw new RuntimeException('Réponse FedaPay (retrait) inattendue.');
+    }
+    return $p;
+}
+
+/** Crée le retrait chez FedaPay (rien n'est encore envoyé). Renvoie l'id FedaPay. */
+function fedapay_creer_retrait(int $montant, string $description, array $client): string
+{
+    $payout = fedapay_extraire_payout(fedapay_requete('POST', '/payouts', [
+        'amount'      => $montant,
+        'currency'    => ['iso' => 'XOF'],
+        'description' => $description,
+        'customer'    => $client, // l'opérateur (MTN, Moov…) est détecté par FedaPay à partir du numéro
+    ]));
+    return (string) $payout['id'];
+}
+
+/** Lance l'envoi immédiat d'un retrait déjà créé. Renvoie le statut (started, processing, sent…). */
+function fedapay_demarrer_retrait(string $id): string
+{
+    $p = fedapay_extraire_payout(fedapay_requete('PUT', '/payouts/start', [
+        'payouts' => [['id' => ctype_digit($id) ? (int) $id : $id]],
+    ]));
+    return (string) ($p['status'] ?? 'started');
+}
+
+function fedapay_lire_retrait(string $id): array
+{
+    return fedapay_extraire_payout(fedapay_requete('GET', '/payouts/' . rawurlencode($id)));
 }
 
 /**

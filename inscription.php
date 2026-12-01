@@ -37,11 +37,11 @@ page_debut('Inscription');
     <label>Numéro de téléphone
       <span class="tel"><span>+229</span><input name="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="01 97 00 00 00" value="<?= e($tel) ?>" required></span>
     </label>
-    <label>Mot de passe <small style="font-weight:700">(6 caractères minimum)</small><input class="inp" name="mot_de_passe" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Mot de passe <small style="font-weight:700">(6 caractères minimum)</small><span class="pwd"><input class="inp" name="mot_de_passe" type="password" autocomplete="new-password" minlength="6" required><?= bouton_oeil() ?></span></label>
     <label class="check"><input type="checkbox" name="majeur" value="1" required><span>J’ai 18 ans ou plus</span></label>
     <p class="err" role="alert"><?= e($erreur) ?></p>
     <button class="play" type="submit">Créer mon compte</button>
     <p class="swap">Déjà un compte ? <a class="link" href="connexion.php">Connecte-toi</a></p>
   </form>
 </main>
-<?php page_fin();
+<?php page_fin(['mdp.js']);

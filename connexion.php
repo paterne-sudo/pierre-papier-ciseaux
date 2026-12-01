@@ -34,10 +34,10 @@ page_debut('Connexion');
     <label>Numéro de téléphone
       <span class="tel"><span>+229</span><input name="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="01 97 00 00 00" value="<?= e($tel) ?>" required></span>
     </label>
-    <label>Mot de passe<input class="inp" name="mot_de_passe" type="password" autocomplete="current-password" required></label>
+    <label>Mot de passe<span class="pwd"><input class="inp" name="mot_de_passe" type="password" autocomplete="current-password" required><?= bouton_oeil() ?></span></label>
     <p class="err" role="alert"><?= e($erreur) ?></p>
     <button class="play" type="submit">Se connecter</button>
     <p class="swap">Pas encore de compte ? <a class="link" href="inscription.php">Inscris-toi</a></p>
   </form>
 </main>
-<?php page_fin();
+<?php page_fin(['mdp.js']);

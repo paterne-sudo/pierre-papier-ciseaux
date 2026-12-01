@@ -1,6 +1,6 @@
 <?php
 /**
- * Webhook FedaPay : FedaPay prévient le serveur quand un paiement change de statut,
+ * Webhook FedaPay : FedaPay prévient le serveur quand un paiement (recharge) ou un retrait change de statut,
  * même si le joueur ferme son navigateur avant de revenir sur le site.
  * À déclarer dans le tableau de bord FedaPay > Webhooks : https://TON-SITE/webhook-fedapay.php
  */
@@ -27,12 +27,21 @@ $evenement = json_decode($corps, true);
 $entite = is_array($evenement) ? ($evenement['entity'] ?? []) : [];
 $fedapayId = (string) ($entite['id'] ?? $evenement['object_id'] ?? '');
 
-if ($fedapayId !== '' && str_starts_with((string) ($evenement['name'] ?? $evenement['type'] ?? 'transaction'), 'transaction')) {
+$nomEvenement = (string) ($evenement['name'] ?? $evenement['type'] ?? '');
+if ($fedapayId !== '') {
     try {
-        // On relit toujours le paiement chez FedaPay avant de créditer.
-        recharge_synchroniser($fedapayId);
+        // On relit toujours l'opération chez FedaPay avant de créditer ou de rembourser.
+        if (str_starts_with($nomEvenement, 'payout')) {
+            require_once RACINE . '/app/retraits.php';
+            $r = retrait_par_fedapay($fedapayId);
+            if ($r !== null) {
+                retrait_synchroniser($r);
+            }
+        } elseif (str_starts_with($nomEvenement, 'transaction')) {
+            recharge_synchroniser($fedapayId);
+        }
     } catch (Throwable $e) {
-        journal('Webhook FedaPay ' . $fedapayId . ' : ' . $e->getMessage());
+        journal('Webhook FedaPay ' . $nomEvenement . ' ' . $fedapayId . ' : ' . $e->getMessage());
         http_response_code(500); // FedaPay réessaiera plus tard
         exit;
     }

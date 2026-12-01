@@ -28,6 +28,9 @@ return [
         'recharge_min'   => 100,      // F CFA
         'recharge_max'   => 500000,   // F CFA
         'delai_parties'  => 1.0,      // secondes minimum entre deux parties (anti-robot)
+        'retrait_min'      => 500,     // F CFA
+        'retrait_max'      => 200000,  // F CFA par retrait
+        'retrait_max_jour' => 500000,  // F CFA retirés au maximum par joueur et par 24 h
     ],
 
     'fedapay' => [

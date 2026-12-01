@@ -13,7 +13,9 @@ Jeu web de pierre-papier-ciseaux contre un robot, avec mise et recharge par Mobi
 | `jeu.php` | La partie : choix, mise, animation, voix « Pierre… Papier… Ciseaux ! », confettis |
 | `recharge.php` | Recharge du solde par Mobile Money (redirige vers la page de paiement FedaPay) |
 | `recharge-retour.php` | Retour après paiement : vérifie le paiement chez FedaPay puis crédite |
-| `webhook-fedapay.php` | Notification serveur à serveur de FedaPay (crédite même si le joueur ferme son navigateur) |
+| `webhook-fedapay.php` | Notification serveur à serveur de FedaPay pour les recharges et les retraits (même si le joueur ferme son navigateur) |
+| `retrait.php` | Retrait des gains vers le Mobile Money du joueur (numéro du compte, confirmation par mot de passe) |
+| `retrait-suivi.php` | Suivi du retrait : envoyé, en cours, ou échoué et remboursé |
 | `paiement-simule.php` | Faux paiement pour tester sans FedaPay (uniquement en mode dev) |
 | `api/jouer.php` | API appelée par le jeu : tire le coup du robot et met à jour le solde |
 
@@ -24,6 +26,16 @@ Jeu web de pierre-papier-ciseaux contre un robot, avec mise et recharge par Mobi
 - Le coup du robot est tiré **sur le serveur** avec `random_int` (générateur cryptographique) :
   il ne dépend ni de la mise, ni du solde du joueur, ni de la caisse. Chaque main a une chance sur trois.
 - Chaque partie est enregistrée dans la table `parties` (contrôle, litiges). Les joueurs ne voient pas cet historique.
+
+📄 **Structure du jeu, algorithme du tirage et calcul de l'avantage de la plateforme : [docs/ALGORITHME.md](docs/ALGORITHME.md)**
+
+## Retraits
+
+- Le joueur retire ses gains vers **le numéro de son compte** uniquement, après avoir retapé son mot de passe.
+- De 500 F à 200 000 F par retrait, 500 000 F maximum par 24 h (section `'jeu'` de la config).
+- Le solde est débité à la demande ; si FedaPay n'arrive pas à envoyer l'argent, le montant est **remboursé automatiquement** (une seule fois).
+- Les retraits partent du **solde de ton compte FedaPay** : il doit être suffisamment approvisionné (par les recharges des joueurs).
+- FedaPay détecte l'opérateur à partir du numéro. D'après sa documentation, les retraits sont pris en charge pour MTN et Moov au Bénin.
 
 ## Prérequis
 
@@ -70,7 +82,7 @@ Lance toujours le serveur intégré **avec `router.php`** : sans lui, `php -S` i
 4. Mets la vraie adresse du site dans `'app_url'` : FedaPay renvoie le joueur sur `app_url/recharge-retour.php`.
 5. Dans *Webhooks*, ajoute l'adresse `https://TON-SITE/webhook-fedapay.php`, puis copie son secret (`wh_sandbox_…`).
    Le webhook doit être joignable depuis Internet (pas `localhost`).
-6. Fais une recharge de test avec les numéros de test indiqués dans la documentation FedaPay.
+6. Fais une recharge et un retrait de test avec les numéros de test indiqués dans la documentation FedaPay.
 
 Le solde n'est **jamais** crédité sur la seule foi de l'adresse de retour : le serveur relit le paiement
 chez FedaPay (`GET /transactions/{id}`) et ne crédite qu'une fois, même si le retour et le webhook arrivent tous les deux.
@@ -83,13 +95,14 @@ FedaPay peut aussi la demander pour activer ton compte marchand.
 
 1. Envoie tous les fichiers dans `public_html` (ou un sous-dossier).
 2. Crée la base MySQL et importe `database/schema.mysql.sql` dans phpMyAdmin.
+   **Mise à jour d'une installation existante** : réimporte le fichier (ou relance `php database/install.php`) pour créer la nouvelle table `retraits` ; les tables existantes ne sont pas touchées.
 3. Crée `config/config.php` sur le serveur avec `'env' => 'prod'`, la base, `app_url` en **https**, et les clés FedaPay.
 4. Active le HTTPS (Let's Encrypt, souvent gratuit chez l'hébergeur).
-5. Vérifie que `https://TON-SITE/config/config.php` renvoie bien « Forbidden » (les `.htaccess` bloquent `app/`, `config/`, `database/`, `storage/`, `tests/`).
+5. Vérifie que `https://TON-SITE/config/config.php` renvoie bien « Forbidden » (les `.htaccess` bloquent `app/`, `config/`, `database/`, `docs/`, `storage/`, `tests/`).
 
 Avec **Nginx**, ajoute :
 ```nginx
-location ~ ^/(app|config|database|storage|tests)/ { deny all; }
+location ~ ^/(app|config|database|docs|storage|tests)/ { deny all; }
 location = /router.php { deny all; }
 location ~ /\. { deny all; }
 ```
@@ -100,7 +113,8 @@ location ~ /\. { deny all; }
 - Jeton CSRF sur tous les formulaires et sur l'API du jeu
 - Requêtes SQL préparées ; soldes modifiés dans des transactions avec verrou de ligne
 - Blocage 60 s après 5 mots de passe faux ; délai minimum d'une seconde entre deux parties
-- Webhook FedaPay vérifié par signature HMAC-SHA256, puis paiement relu chez FedaPay
+- Webhook FedaPay vérifié par signature HMAC-SHA256, puis paiement ou retrait relu chez FedaPay
+- Retrait : mot de passe redemandé, numéro du compte uniquement, plafonds par retrait et par 24 h, remboursement automatique en cas d'échec
 - Journal des événements importants dans `storage/journal.log`
 
 ## Personnaliser
@@ -120,10 +134,12 @@ app/                     Code serveur (non accessible depuis le navigateur)
   auth.php               Inscription, connexion
   jeu.php                Règles et tirage
   recharges.php          Crédit des recharges (une seule fois)
+  retraits.php           Retraits : débit, envoi, remboursement si échec
   fedapay.php            Client API FedaPay + vérification des webhooks
   vues.php, fonctions.php
 assets/                  CSS, JS, images des mains, sons
 config/config.example.php
 database/                Schémas SQL + install.php
+docs/ALGORITHME.md       Structure du jeu et algorithme du tirage
 tests/tests.php
 ```

@@ -5,7 +5,7 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # Dossiers internes jamais accessibles depuis le navigateur
-  RewriteRule ^(app|config|database|storage)(/|$) - [F,L]
+  RewriteRule ^(app|config|database|docs|storage|tests)(/|$) - [F,L]
   # Fichiers cachés (.git, .env…)
   RewriteRule (^|/)\. - [F,L]
   # Routeur réservé au serveur de développement « php -S »

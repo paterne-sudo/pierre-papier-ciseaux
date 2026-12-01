@@ -221,3 +221,14 @@ a.play{display:grid;place-items:center;text-align:center;text-decoration:none}
 noscript p{margin:0;padding:12px;background:#fff;border:3px solid var(--line);border-radius:12px;font-weight:800}
 a.solde{display:block;text-decoration:none}
 .form label.amount{display:flex;gap:0;font-size:inherit}
+/* Champ mot de passe avec icône œil */
+.pwd{position:relative;display:block}
+.pwd .inp{padding-right:56px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.eye svg{width:24px;height:24px}
+.eye .ferme{display:none}
+.eye[aria-pressed=true] .ouvert{display:none}
+.eye[aria-pressed=true] .ferme{display:block}
+.eye:hover{background:rgba(27,27,27,.08)}
+.numfixe{margin:0;height:52px;display:flex;align-items:center;padding:0 14px;border:3px solid var(--line);border-radius:14px;background:var(--panel);font:800 18px Nunito,sans-serif}
+.menu .retrait-lien{background:#3ddc84}
