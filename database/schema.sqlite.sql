@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   solde         INTEGER NOT NULL DEFAULT 0,
   bloque_le     TEXT    NULL,
   motif_blocage TEXT    NULL,
+  notif_lue     INTEGER NOT NULL DEFAULT 0,
   cree_le       TEXT    NOT NULL
 );
 
@@ -107,3 +108,23 @@ CREATE TABLE IF NOT EXISTS fonds (
   motif         TEXT    NOT NULL,
   cree_le       TEXT    NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NULL,
+  admin_id      INTEGER NOT NULL,
+  titre         TEXT    NOT NULL,
+  message       TEXT    NOT NULL,
+  cree_le       TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, id);
+CREATE TABLE IF NOT EXISTS support_messages (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  auteur        TEXT    NOT NULL,
+  admin_id      INTEGER NULL,
+  message       TEXT    NOT NULL,
+  lu_le         TEXT    NULL,
+  cree_le       TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_support_user ON support_messages (user_id, id);

@@ -20,6 +20,9 @@ $derniersMvt = db()->query(
 
 admin_debut('Tableau de bord', 'index', $admin);
 ?>
+<?php if ($nbSupport = support_non_lus_admin()): ?>
+  <p class="alerte"><?= $nbSupport ?> message(s) de joueurs non lu(s). <a href="support.php">Ouvrir le support</a></p>
+<?php endif; ?>
 <?php if ($s['nb_retraits_en_cours'] > 0): ?>
   <p class="alerte"><?= (int) $s['nb_retraits_en_cours'] ?> retrait(s) en cours (<?= e(f_cfa($s['retraits_en_cours'])) ?>). <a href="retraits.php?statut=en_cours">Voir les retraits</a></p>
 <?php endif; ?>

@@ -7,6 +7,8 @@ $u = exiger_connexion();
 $min = (int) config('jeu.mise_min', 10);
 $max = (int) config('jeu.mise_max', 50000);
 $miseDepart = max($min, min(100, $u['solde']));
+$nbNotifs = notifications_non_lues($u);
+$nbSupport = support_non_lus_joueur((int) $u['id']);
 
 page_debut('Jouer', 'page-jeu');
 ?>
@@ -20,9 +22,15 @@ page_debut('Jouer', 'page-jeu');
       <p><b><?= e($u['nom']) ?></b></p><p class="muted"><?= e(tel_affichage($u['telephone'])) ?></p>
       <a href="recharge.php">Recharger mon compte</a>
       <a class="retrait-lien" href="retrait.php">Retirer mes gains</a>
+      <a href="notifications.php">Notifications<?= $nbNotifs ? ' (' . $nbNotifs . ')' : '' ?></a>
+      <a href="support.php">Contacter le support<?= $nbSupport ? ' (' . $nbSupport . ')' : '' ?></a>
       <form method="post" action="deconnexion.php"><?= csrf_champ() ?><button type="submit">Se déconnecter</button></form>
     </div>
     <div class="right">
+      <a class="snd cloche" href="<?= $nbSupport && !$nbNotifs ? 'support.php' : 'notifications.php' ?>" aria-label="Notifications<?= $nbNotifs + $nbSupport ? ' : ' . ($nbNotifs + $nbSupport) . ' non lue(s)' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        <?php if ($nbNotifs + $nbSupport): ?><span class="compteur"><?= min(99, $nbNotifs + $nbSupport) ?></span><?php endif; ?>
+      </a>
       <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Son activé">
         <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
         <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>

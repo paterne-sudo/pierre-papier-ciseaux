@@ -16,6 +16,8 @@ Jeu web de pierre-papier-ciseaux contre un robot, avec mise et recharge par Mobi
 | `webhook-fedapay.php` | Notification serveur à serveur de FedaPay pour les recharges et les retraits (même si le joueur ferme son navigateur) |
 | `retrait.php` | Retrait des gains vers le Mobile Money du joueur (numéro du compte, confirmation par mot de passe) |
 | `retrait-suivi.php` | Suivi du retrait : envoyé, en cours, ou échoué et remboursé |
+| `notifications.php` | Messages envoyés par l'administrateur (cloche avec compteur dans le jeu) |
+| `support.php` | « Contacter le support » : conversation avec l'administrateur |
 | `paiement-simule.php` | Faux paiement pour tester sans FedaPay (uniquement en mode dev) |
 | `api/jouer.php` | API appelée par le jeu : tire le coup du robot et met à jour le solde |
 

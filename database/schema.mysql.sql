@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
   solde         BIGINT       NOT NULL DEFAULT 0,
   bloque_le     DATETIME     NULL,
   motif_blocage VARCHAR(200) NULL,
+  notif_lue     BIGINT       NOT NULL DEFAULT 0,  -- dernière notification lue
   cree_le       DATETIME     NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_telephone (telephone)
@@ -137,4 +138,30 @@ CREATE TABLE IF NOT EXISTS fonds (
   motif         VARCHAR(200) NOT NULL,
   cree_le       DATETIME     NOT NULL,
   PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Notifications envoyées par l'administrateur (user_id NULL = tous les joueurs)
+CREATE TABLE IF NOT EXISTS notifications (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED NULL,
+  admin_id      INT UNSIGNED NOT NULL,
+  titre         VARCHAR(80)  NOT NULL,
+  message       TEXT         NOT NULL,
+  cree_le       DATETIME     NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_notifications_user (user_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Conversation de support entre chaque joueur et l'administrateur
+CREATE TABLE IF NOT EXISTS support_messages (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED NOT NULL,
+  auteur        VARCHAR(6)   NOT NULL,   -- joueur | admin
+  admin_id      INT UNSIGNED NULL,
+  message       TEXT         NOT NULL,
+  lu_le         DATETIME     NULL,       -- lu par le destinataire
+  cree_le       DATETIME     NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_support_user (user_id, id),
+  CONSTRAINT fk_support_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -84,5 +84,6 @@ $_SESSION['vu_le'] = $maintenant;
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/vues.php';
+require __DIR__ . '/messages.php';
 
 limites_menage();

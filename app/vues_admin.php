@@ -10,6 +10,8 @@ const MENU_ADMIN = [
     'recharges' => ['Recharges', 'recharges.php'],
     'retraits'  => ['Retraits', 'retraits.php'],
     'parties'   => ['Parties', 'parties.php'],
+    'support'   => ['Support', 'support.php'],
+    'notifications' => ['Notifications', 'notifications.php'],
     'cashback'  => ['Cashback & fonds', 'cashback.php'],
     'journal'   => ['Journal', 'journal.php'],
     'admins'    => ['Mon compte', 'admins.php'],
@@ -36,8 +38,8 @@ function admin_debut(string $titre, string $actif, ?array $admin): void
   <aside class="adm-side">
     <a class="adm-logo" href="index.php"><i><img src="../assets/img/mains/pierre.webp" alt=""></i><span>Admin<small>Pierre Papier Ciseaux</small></span></a>
     <nav class="adm-nav" aria-label="Administration">
-      <?php foreach (MENU_ADMIN as $cle => [$libelle, $lien]): ?>
-        <a href="<?= e($lien) ?>"<?= $cle === $actif ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a>
+      <?php $nonLus = support_non_lus_admin(); foreach (MENU_ADMIN as $cle => [$libelle, $lien]): ?>
+        <a href="<?= e($lien) ?>"<?= $cle === $actif ? ' aria-current="page"' : '' ?>><?= e($libelle) ?><?php if ($cle === 'support' && $nonLus): ?><span class="nb"><?= $nonLus ?></span><?php endif; ?></a>
       <?php endforeach; ?>
     </nav>
     <div class="adm-moi">

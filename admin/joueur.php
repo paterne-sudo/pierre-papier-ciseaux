@@ -16,11 +16,11 @@ if (!$j) {
     exit('Joueur introuvable.');
 }
 
-$erreurMvt = $erreurBloc = '';
+$erreurMvt = $erreurBloc = $erreurNotif = '';
 if (est_post()) {
     csrf_exiger();
     $action = (string) ($_POST['action'] ?? '');
-    $mdpOk = admin_mdp_correct($admin, (string) ($_POST['mot_de_passe'] ?? ''));
+    $mdpOk = $action === 'notification' ? true : admin_mdp_correct($admin, (string) ($_POST['mot_de_passe'] ?? ''));
     if ($action === 'mouvement') {
         $montant = abs((int) ($_POST['montant'] ?? 0));
         $sens = ($_POST['sens'] ?? 'credit') === 'debit' ? -1 : 1;
@@ -34,6 +34,15 @@ if (est_post()) {
             } catch (InvalidArgumentException $e) {
                 $erreurMvt = $e->getMessage();
             }
+        }
+    } elseif ($action === 'notification') {
+        try {
+            notifier((int) $admin['id'], $id, (string) ($_POST['titre'] ?? ''), (string) ($_POST['message'] ?? ''));
+            admin_journal((int) $admin['id'], 'notification', 'Au joueur #' . $id . ' : ' . mb_substr(trim((string) ($_POST['titre'] ?? '')), 0, 80));
+            flash('ok', 'Notification envoyée à ' . $j['nom'] . '.');
+            rediriger('joueur.php?id=' . $id);
+        } catch (InvalidArgumentException $e) {
+            $erreurNotif = $e->getMessage();
         }
     } elseif ($action === 'blocage') {
         if (!$mdpOk) {
@@ -116,6 +125,25 @@ admin_debut($j['nom'], 'joueurs', $admin);
       <button class="btn <?= $j['bloque_le'] ? 'btn-vert' : 'btn-rouge' ?>" type="submit"><?= $j['bloque_le'] ? 'Débloquer' : 'Bloquer' ?></button>
       <p class="aide">Un compte bloqué ne peut plus se connecter, jouer, recharger ni retirer. Son solde est conservé.</p>
     </form>
+  </section>
+</div>
+
+<div class="deux">
+  <section class="carte">
+    <h2>Envoyer une notification à <?= e($j['nom']) ?></h2>
+    <form class="fadm" method="post" action="joueur.php?id=<?= (int) $id ?>">
+      <?= csrf_champ() ?><input type="hidden" name="action" value="notification">
+      <label>Titre<input class="champ" name="titre" maxlength="80" required></label>
+      <label>Message<textarea class="champ" name="message" maxlength="<?= MESSAGE_MAX ?>" rows="3" required></textarea></label>
+      <p class="err" role="alert"><?= e($erreurNotif) ?></p>
+      <button class="btn btn-noir" type="submit">Envoyer</button>
+    </form>
+  </section>
+  <section class="carte">
+    <h2>Support</h2>
+    <?php $nbMsg = stat_sql('SELECT COUNT(*) FROM support_messages WHERE user_id = ?', [$id]); $nbNonLus = stat_sql("SELECT COUNT(*) FROM support_messages WHERE user_id = ? AND auteur = 'joueur' AND lu_le IS NULL", [$id]); ?>
+    <p style="margin:0 0 12px;font-weight:700"><?= $nbMsg ? $nbMsg . ' message(s) échangé(s)' . ($nbNonLus ? ', dont ' . $nbNonLus . ' non lu(s)' : '') : 'Aucun échange avec ce joueur.' ?></p>
+    <a class="btn btn-noir" href="support.php?joueur=<?= (int) $id ?>"><?= $nbMsg ? 'Ouvrir la conversation' : 'Écrire au joueur' ?></a>
   </section>
 </div>
 

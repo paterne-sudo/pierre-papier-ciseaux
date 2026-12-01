@@ -14,7 +14,7 @@ function utilisateur(): ?array
     if (!$id) {
         return $cache = null;
     }
-    $req = db()->prepare('SELECT id, nom, telephone, solde, bloque_le FROM users WHERE id = ?');
+    $req = db()->prepare('SELECT id, nom, telephone, solde, bloque_le, notif_lue, cree_le FROM users WHERE id = ?');
     $req->execute([$id]);
     $u = $req->fetch() ?: null;
     if ($u !== null && $u['bloque_le'] !== null) {

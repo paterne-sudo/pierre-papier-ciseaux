@@ -92,3 +92,18 @@ select.champ{padding-right:8px}
 .hero .tuile b{font-size:clamp(28px,3.2vw,38px)}
 .hero a.tuile{color:inherit;text-decoration:none}
 .hero a.tuile:hover{background:#fffbea}
+.adm-nav .nb{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e63946;color:#fff;font-size:12px;line-height:22px;text-align:center}
+.adm-nav a[aria-current=page] .nb{border:2px solid #1b1b1b;line-height:18px}
+.convs{display:grid;gap:8px}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border:2px solid #1b1b1b;border-radius:14px;background:#fff;text-decoration:none;color:#1b1b1b}
+.conv:hover{background:#fffbea}
+.conv.nonlu{border-left:8px solid #e63946}
+.conv b{font-size:16px}.conv small{font-weight:700;color:#4a4433}
+.conv .apercu{grid-column:1/-1;margin:0;font-weight:700;color:#4a4433;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fil{display:flex;flex-direction:column;gap:8px;background:#f6f2e6;border:2px solid #1b1b1b;border-radius:16px;padding:14px;max-height:60vh;overflow-y:auto}
+.bulle{max-width:80%;border:2px solid #1b1b1b;border-radius:14px;padding:8px 12px;background:#fff}
+.bulle p{margin:0;font-weight:700;overflow-wrap:anywhere}
+.bulle small{display:block;margin-top:4px;font-size:12px;font-weight:700;color:#4a4433}
+.bulle.admin{align-self:flex-end;background:#ffd23f;border-bottom-right-radius:4px}
+.bulle.joueur{align-self:flex-start;border-bottom-left-radius:4px}
+textarea.champ{height:auto;min-height:96px;padding:10px 12px;resize:vertical;font:700 16px Nunito,sans-serif}

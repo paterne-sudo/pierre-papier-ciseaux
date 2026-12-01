@@ -232,3 +232,23 @@ a.solde{display:block;text-decoration:none}
 .eye:hover{background:rgba(27,27,27,.08)}
 .numfixe{margin:0;height:52px;display:flex;align-items:center;padding:0 14px;border:3px solid var(--line);border-radius:14px;background:var(--panel);font:800 18px Nunito,sans-serif}
 .menu .retrait-lien{background:#3ddc84}
+
+/* Notifications et support (joueur) */
+.cloche{position:relative;text-decoration:none}
+.compteur{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--red);color:#fff;border:2px solid var(--line);font:800 12px/18px Nunito,sans-serif;text-align:center}
+.notifs{display:grid;gap:10px}
+.notif{background:var(--panel);border:3px solid var(--line);border-radius:16px;padding:12px 14px}
+.notif.nouvelle{background:#fff;box-shadow:4px 4px 0 var(--line)}
+.notif header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.notif header b{font:800 18px/1.2 'Baloo 2',sans-serif}
+.notif time{margin-left:auto;font-size:13px;font-weight:700;opacity:.75}
+.notif p{margin:6px 0 0;font-weight:700;overflow-wrap:anywhere}
+.pastille{background:var(--red);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800}
+.fil{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:12px;min-height:180px;max-height:52dvh;overflow-y:auto}
+.fil-vide{margin:auto;font-weight:700;opacity:.7}
+.bulle{max-width:85%;border:2px solid var(--line);border-radius:16px;padding:8px 12px}
+.bulle p{margin:0;font-weight:700;overflow-wrap:anywhere}
+.bulle small{display:block;margin-top:4px;font-size:12px;font-weight:700;opacity:.7}
+.bulle.moi{align-self:flex-end;background:#ffd23f;border-bottom-right-radius:4px}
+.bulle.eux{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.zone{height:auto;min-height:88px;padding:10px 14px;resize:vertical;font:700 16px Nunito,sans-serif}

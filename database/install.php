@@ -28,6 +28,7 @@ foreach (array_filter(array_map('trim', explode(';', $sql))) as $instruction) {
 $colonnes = [
     ['users', 'bloque_le', $sqlite ? 'TEXT NULL' : 'DATETIME NULL'],
     ['users', 'motif_blocage', $sqlite ? 'TEXT NULL' : 'VARCHAR(200) NULL'],
+    ['users', 'notif_lue', $sqlite ? 'INTEGER NOT NULL DEFAULT 0' : 'BIGINT NOT NULL DEFAULT 0'],
 ];
 foreach ($colonnes as [$table, $colonne, $type]) {
     $existantes = $sqlite
