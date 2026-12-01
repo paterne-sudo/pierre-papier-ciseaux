@@ -1,7 +1,7 @@
 <?php
 /**
  * API : nombre de notifications et de réponses du support non lues (pour la cloche et la sonnerie).
- * Appelée automatiquement toutes les 20 s par assets/js/notif.js. Ne prolonge pas la session.
+ * Appelée automatiquement toutes les 3 s par assets/js/notif.js. Ne prolonge pas la session.
  * Sortie : {"ok": true, "notifications": 1, "support": 0, "total": 1}
  */
 declare(strict_types=1);

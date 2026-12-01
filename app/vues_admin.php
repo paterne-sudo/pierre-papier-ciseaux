@@ -60,13 +60,7 @@ function admin_fin(?array $admin, array $scripts = []): void
 {
     echo $admin ? "  </main>\n</div>\n" : "</main>\n";
     if ($admin) {
-        // badge Support à jour et sonnerie quand un joueur écrit (instantanée si Pusher est configuré)
-        $balise = temps_reel_balise(['private-admin'], 'temps-reel.php');
-        if ($balise !== '') {
-            echo $balise;
-            $scripts[] = 'vendor/pusher.min.js';
-        }
-        $scripts[] = 'notif.js';
+        $scripts[] = 'notif.js'; // badge Support à jour et sonnerie quand un joueur écrit
     }
     foreach ($scripts as $s) {
         echo '<script src="../assets/js/' . e($s) . '?v=' . (int) @filemtime(RACINE . '/assets/js/' . $s) . '" defer></script>' . "\n";

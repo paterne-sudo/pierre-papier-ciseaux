@@ -1,7 +1,7 @@
 <?php
 /**
  * API admin : nombre de messages de joueurs non lus (badge Support et sonnerie).
- * Appelée automatiquement toutes les 20 s par assets/js/notif.js. Ne prolonge pas la session admin.
+ * Appelée automatiquement toutes les 3 s par assets/js/notif.js. Ne prolonge pas la session admin.
  */
 declare(strict_types=1);
 define('SANS_ACTIVITE', true);
